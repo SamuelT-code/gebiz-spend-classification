@@ -39,7 +39,7 @@ To redo the project from the start:
 | Label the 400 tenders | `make label` |
 | Label test tenders a second time and measure the agreement | `make relabel`, `make label SHEET=data/labels/relabel.csv`, `make agreement` |
 | Majority, keyword and TF-IDF models | `make baseline` |
-| Embeddings, SetFit and the LLM (own environment, see `requirements-models.txt`) | `python src/neural.py`, `python src/llm.py` |
+| Embeddings, SetFit and the LLM (own environment, see `requirements-models.txt`) | `python src/neural.py`, `python src/llm.py`, or `src/kaggle_export.py` and `src/kaggle_run.py` on a Kaggle GPU |
 | Pick the model and threshold from cross-validation and freeze them | `make choose` |
 | Open the test set, once | `make open-test` |
 | Label 150 more automatic answers | `make audit`, `make label SHEET=data/labels/audit.csv`, `make audit-score` |
