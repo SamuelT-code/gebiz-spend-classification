@@ -3,6 +3,7 @@ import re
 from collections import Counter
 from pathlib import Path
 
+import joblib
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -53,5 +54,9 @@ if __name__ == "__main__":
     write("keyword", d, later, keyword_rules(pd.read_csv(CATEGORIES), small_classes(d.category)))
     settings = {"tfidf_plain": None, "tfidf_tender": Path("stopwords_tender.txt").read_text().split(), "tfidf_english": "english"}
     for name, stop in settings.items():
-        write(name, d, later, tfidf(stop))
+        fit_predict = tfidf(stop)
+        write(name, d, later, fit_predict)
+        folder = Path("models") / name
+        folder.mkdir(parents=True, exist_ok=True)
+        joblib.dump(fit_predict.model, folder / "model.joblib")
         write_curve(name, d, tfidf(stop))

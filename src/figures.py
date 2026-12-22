@@ -26,7 +26,7 @@ def coverage_accuracy(results, path):
     c = pd.DataFrame(results["curve"])
     c = c[c.n_auto >= 10]  # fewer tenders than that make the line jump around
     q = results["queue"]
-    fig, ax = axes("Accuracy of the automatic answers, by how many tenders are automatic",
+    fig, ax = axes("How accurate are the automatic answers?",
                    "Tenders categorised automatically (%)", "Of those, correct (%)")
     ax.axhline(90, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
     ax.annotate("90% target", (0, 90), xycoords=("axes fraction", "data"), xytext=(4, 4), textcoords="offset points", color=MUTED, fontsize=9)

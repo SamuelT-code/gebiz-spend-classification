@@ -11,5 +11,6 @@ data/gebiz_*.csv
 data/supplier_pairs.csv
 data/processed/
 data/kaggle/
-models/
+models/setfit*
+models/tmp
 reports/verify.log

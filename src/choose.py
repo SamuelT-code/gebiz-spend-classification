@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from classifier import dir_sha256
 from dataset import SHEET, load, small_classes
 from metrics import accuracy, choose_threshold, macro_f1
 from predictions import PREDS
@@ -81,10 +82,13 @@ if __name__ == "__main__":
     for name in sorted({main, rival}):
         if len(list((PREDS / "curve").glob(f"{name}__*.csv"))) != 12:
             raise SystemExit(f"Not frozen, run first: python src/neural.py curve {name}")
+    if not (Path("models") / main).is_dir():
+        raise SystemExit(f"Not frozen, models/{main} is missing.")
     models = ["majority", "keyword", *picked, "llm"]
     files = [SHEET, *(PREDS / f"{n}.csv" for n in models),
              *sorted(f for n in {main, rival} for f in (PREDS / "curve").glob(f"{n}__*.csv"))]
     FROZEN.write_text(json.dumps({
         "models": models, "main": main, "rival": rival, "threshold": threshold, "merged_into_misc": small_classes(d.category),
+        "model_sha256": dir_sha256(Path("models") / main),
         "sha256": {str(f): sha256(f) for f in files}}, indent=2) + "\n")
     print(f"Froze {len(files)} files in {FROZEN}. Commit them before opening the test set.")

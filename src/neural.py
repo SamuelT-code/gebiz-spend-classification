@@ -76,5 +76,5 @@ if __name__ == "__main__":
         model = fit_predict.model
         folder = Path("models") / name
         folder.mkdir(parents=True, exist_ok=True)
-        model.save_pretrained(folder) if name.startswith("setfit") else joblib.dump(model, folder / "head.joblib")
+        model.save_pretrained(folder) if name.startswith("setfit") else joblib.dump({"encoder": ENCODERS["bge"], "head": model}, folder / "model.joblib")
         print(f"{name}: {(time.time() - start) / 60:.1f} min", flush=True)
