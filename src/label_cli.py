@@ -2,7 +2,9 @@
 
 The award date stays hidden, otherwise it would show which tenders are in the test set.
 """
+import os
 import sys
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -17,14 +19,23 @@ def load_keys(path):
     return dict(zip(d.key, d.category)) | {"x": "unclear"}
 
 
-def run(path, keys, ask=input, show=print):
+def save(d, path):
+    # a full copy first, so a crash cannot leave half a file
+    d.to_csv(f"{path}.tmp", index=False)
+    os.replace(f"{path}.tmp", path)
+
+
+def run(path, keys, ask=input, show=print, clock=time.monotonic):
     d = pd.read_csv(path, dtype=str)
     d[["category", "note"]] = d[["category", "note"]].astype(object)
     menu = "  ".join(f"[{k}] {v}" for k, v in keys.items())
-    done = []
+    done, times = [], Path(path).with_name(Path(path).stem + "_times.csv")
+    if not times.exists():
+        times.write_text("tender_no,seconds\n")
     while d.category.isna().any():
         i = d.index[d.category.isna()][0]
         show(f"\n{d.category.notna().sum() + 1}/{len(d)}  {d.at[i, 'tender_description']}\n  {d.at[i, 'agency']}\n")
+        start = clock()
         key, _, note = ask(f"{menu}  [u] undo  [q] quit\n> ").strip().partition(" ")
         if key == "q":
             break
@@ -33,10 +44,12 @@ def run(path, keys, ask=input, show=print):
         elif key in keys:
             d.at[i, "category"], d.at[i, "note"] = keys[key], note or None
             done.append(i)
+            with times.open("a") as f:
+                f.write(f"{d.at[i, 'tender_no']},{clock() - start:.0f}\n")
         else:
             show("Unknown key.")
             continue
-        d.to_csv(path, index=False)
+        save(d, path)
 
 
 if __name__ == "__main__":

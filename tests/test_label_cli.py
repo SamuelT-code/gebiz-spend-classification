@@ -46,3 +46,25 @@ def test_keys_must_be_unique_and_free(tmp_path):
         p.write_text("key,category\n" + bad)
         with pytest.raises(SystemExit):
             load_keys(p)
+
+
+def test_a_failed_save_keeps_the_old_file(sheet, monkeypatch):
+    label(sheet, "a", "q")
+    before = sheet.read_text()
+
+    def broken(self, path, **kw):
+        open(path, "w").write("half a fi")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(pd.DataFrame, "to_csv", broken)
+    with pytest.raises(OSError):
+        label(sheet, "b")
+    assert sheet.read_text() == before
+
+
+def test_records_seconds_per_answer(sheet):
+    ticks = iter([0, 12, 100, 107])
+    it = iter(["a", "b", "q"])
+    run(sheet, KEYS, ask=lambda p: next(it), show=lambda s: None, clock=lambda: next(ticks, 200))
+    times = pd.read_csv(sheet.with_name("s_times.csv"))
+    assert times.values.tolist() == [["T1", 12], ["T2", 7]]
