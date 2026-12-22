@@ -6,6 +6,7 @@ import pandas as pd
 from text_prep import clean
 
 MAX_ROWS = 2000
+ADDED = ["category", "confidence", "decision"]
 
 
 def read_upload(data):
@@ -23,7 +24,7 @@ def read_upload(data):
         raise ValueError("The file has a header but no rows.")
     if len(d) > MAX_ROWS:
         raise ValueError(f"The file has {len(d):,} rows. The limit here is {MAX_ROWS:,}.")
-    return d
+    return d.rename(columns={c: f"{c}_original" for c in ADDED})
 
 
 def triage(d, column, predict, threshold):
