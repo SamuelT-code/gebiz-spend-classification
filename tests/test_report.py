@@ -17,7 +17,7 @@ def test_headline_has_both_intervals_and_the_count():
     s = report.headline(RESULTS, FROZEN)
     for part in ("55%", "45% to 65%", "91%", "83% to 98%", "55 of 100"):
         assert part in s
-    assert "met" in s
+    assert "met" in s and "agreed with the label" in s
 
 
 @pytest.mark.parametrize("accuracy, reached, say", [(0.80, True, "missed"), (0.80, False, "missed"), (0.95, False, "did not reach")])
@@ -25,6 +25,28 @@ def test_headline_admits_a_missed_target(accuracy, reached, say):
     r = copy.deepcopy(RESULTS)
     r["queue"]["accuracy"] = accuracy
     assert say in report.headline(r, {**FROZEN, "threshold": {"reached": reached}})
+
+
+def test_labels_are_only_called_hand_made_when_every_answer_was_recorded(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    r = {**RESULTS, "learning_curve": [{"model": "emb", "size": n, "seed": 42, "macro_f1": 0.5} for n in (50, 100)]}
+    times = tmp_path / "data/labels/tenders_times.csv"
+    times.parent.mkdir(parents=True)
+    assert all("by hand" not in text for text in report.blocks(r, FROZEN))
+    times.write_text("tender_no,seconds\n" + "".join(f"T{i},20\n" for i in range(399)) + "T0,9\n")
+    assert all("by hand" not in text for text in report.blocks(r, FROZEN))
+    times.write_text("tender_no,seconds\n" + "".join(f"T{i},20\n" for i in range(400)))
+    assert all("One person labelled the 400 tenders by hand" in text and "20 seconds" in text for text in report.blocks(r, FROZEN))
+
+
+def test_second_labels_are_reported_once_they_exist(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    r = {**RESULTS, "learning_curve": [{"model": "emb", "size": n, "seed": 42, "macro_f1": 0.5} for n in (50, 100)]}
+    assert "second time" not in report.blocks(r, FROZEN)[0]
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports/agreement.json").write_text('{"n": 40, "agreement": 0.85, "kappa": 0.81, "low": 0.68, "high": 0.93}')
+    for text in report.blocks(r, FROZEN):
+        assert "40 of the test tenders were labelled a second time" in text and "0.81" in text
 
 
 def test_gain_is_only_claimed_when_the_interval_is_above_zero():

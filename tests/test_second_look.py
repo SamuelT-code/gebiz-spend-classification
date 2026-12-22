@@ -2,32 +2,25 @@ import pandas as pd
 import pytest
 
 from audit import audit_score, draw_audit
-from relabel import agreement, blank_sheet, finished
+from relabel import agreement, blank_sheet
 
 
-def test_relabel_sheet_has_no_first_answers():
-    d = pd.DataFrame({"tender_no": [f"T{i}" for i in range(60)], "award_date": "2024-01-01", "agency": "A",
-                      "tender_description": "Works", "category": "misc", "note": "hint"})
-    s = blank_sheet(d, n=40, seed=42)
-    assert len(s) == 40 and list(s.columns) == list(d.columns)
+def test_check_sheet_holds_the_test_tenders_without_their_labels():
+    d = pd.DataFrame({"tender_no": [f"T{i}" for i in range(60)], "award_date": pd.to_datetime(["2024-01-01", "2025-06-01"] * 30),
+                      "agency": "A", "tender_description": "Works", "category": "misc", "note": "hint"})
+    s = blank_sheet(d, pd.Timestamp("2025-01-22"), seed=42)
+    assert len(s) == 30 and s.award_date.eq("2025-06-01").all() and list(s.columns) == list(d.columns)
     assert s.category.isna().all() and s.note.isna().all()
+    # shuffled, so stopping halfway still leaves a random sample
+    assert not s.index.is_monotonic_increasing
 
 
-def test_agreement_lists_the_differences():
-    a = pd.DataFrame({"tender_no": list("abcd"), "category": ["misc", "misc", "services", "services"], "tender_description": "W"})
-    b = a.assign(category=["misc", "misc", "services", "misc"]).sample(frac=1, random_state=1)
+def test_agreement_uses_the_finished_rows_and_lists_differences():
+    a = pd.DataFrame({"tender_no": list("abcde"), "category": ["misc", "misc", "services", "services", "misc"], "tender_description": "W"})
+    b = a.assign(category=["misc", "misc", "services", "misc", None]).sample(frac=1, random_state=1)
     r, diff = agreement(a, b)
-    assert r["agreement"] == 0.75 and r["kappa"] == pytest.approx(0.5)
+    assert r["n"] == 4 and r["agreement"] == 0.75 and r["kappa"] == pytest.approx(0.5)
     assert diff.tender_no.tolist() == ["d"]
-
-
-def test_an_unfinished_sheet_is_skipped(tmp_path):
-    p = tmp_path / "s.csv"
-    assert not finished(p)
-    p.write_text("tender_no,category\na,misc\nb,\n")
-    assert not finished(p)
-    p.write_text("tender_no,category\na,misc\n")
-    assert finished(p)
 
 
 def test_audit_draws_only_automatic_later_tenders_without_the_answer():

@@ -14,8 +14,8 @@ SHEET, SPLIT, CATEGORIES = "data/labels/tenders.csv", Path("data/labels/split.js
 
 def load_keys(path):
     d = pd.read_csv(path, dtype=str)
-    if d.key.duplicated().any() or d.key.isin(["q", "u", "x"]).any():
-        raise SystemExit(f"Keys in {path} must be unique and cannot be q, u or x.")
+    if d.key.duplicated().any() or d.key.isin(["q", "u", "x", "?"]).any():
+        raise SystemExit(f"Keys in {path} must be unique and cannot be q, u, x or ?.")
     return dict(zip(d.key, d.category)) | {"x": "unclear"}
 
 
@@ -25,7 +25,12 @@ def save(d, path):
     os.replace(f"{path}.tmp", path)
 
 
-def run(path, keys, ask=input, show=print, clock=time.monotonic):
+def explain(path):
+    d = pd.read_csv(path, dtype=str)
+    return "\n".join(f"[{r.key}] {r.gebiz_heading}: {r.gebiz_subcategories}" for r in d.itertuples())
+
+
+def run(path, keys, ask=input, show=print, clock=time.monotonic, explain=""):
     d = pd.read_csv(path, dtype=str)
     d[["category", "note"]] = d[["category", "note"]].astype(object)
     menu = "  ".join(f"[{k}] {v}" for k, v in keys.items())
@@ -36,9 +41,12 @@ def run(path, keys, ask=input, show=print, clock=time.monotonic):
         i = d.index[d.category.isna()][0]
         show(f"\n{d.category.notna().sum() + 1}/{len(d)}  {d.at[i, 'tender_description']}\n  {d.at[i, 'agency']}\n")
         start = clock()
-        key, _, note = ask(f"{menu}  [u] undo  [q] quit\n> ").strip().partition(" ")
+        key, _, note = ask(f"{menu}  [u] undo  [q] quit  [?] what is in each category\n> ").strip().partition(" ")
         if key == "q":
             break
+        if key == "?":
+            show(explain)
+            continue
         if key == "u" and done:
             d.loc[done.pop(), ["category", "note"]] = None
         elif key in keys:
@@ -56,4 +64,4 @@ if __name__ == "__main__":
     for needed in (SPLIT, CATEGORIES):
         if not needed.exists():
             raise SystemExit(f"{needed} is missing.")
-    run(sys.argv[1] if len(sys.argv) > 1 else SHEET, load_keys(CATEGORIES))
+    run(sys.argv[1] if len(sys.argv) > 1 else SHEET, load_keys(CATEGORIES), explain=explain(CATEGORIES))

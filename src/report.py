@@ -6,6 +6,7 @@ import pandas as pd
 
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 TARGET = 0.9
+N_LABELS = 400
 TENDERS_PER_YEAR = 12052 / 5
 NAMES = {"majority": "Always the largest category", "keyword": "GeBIZ keyword rules", "tfidf": "TF-IDF + logistic regression",
          "emb": "Sentence embeddings + logistic regression", "setfit": "SetFit", "llm": "Qwen3-4B, no training"}
@@ -28,7 +29,7 @@ def headline(results, frozen):
     if not q["n_auto"]:
         return f"None of the {results['n_test']} test tenders reached the confidence threshold, so every one still needs a person."
     text = (f"On {results['n_test']} test tenders, the model categorised {pct(q['coverage'])} on its own (95% interval "
-            f"{span(q['coverage_interval'])}) and {pct(q['accuracy'])} of those answers were right ({span(q['accuracy_interval'])}, "
+            f"{span(q['coverage_interval'])}) and {pct(q['accuracy'])} of those answers agreed with the label ({span(q['accuracy_interval'])}, "
             f"{q['n_auto']} of {results['n_test']} tenders). ")
     if q["accuracy"] < TARGET:
         return text + "That missed the 90% target."
@@ -64,34 +65,42 @@ def extra(path, line):
 
 
 def audit(a):
-    return (f"I then labelled {a['audit']['n']} more automatic answers: {pct(a['audit']['accuracy'])} were right "
+    return (f"After the freeze, {a['audit']['n']} more automatic answers were labelled: {pct(a['audit']['accuracy'])} agreed "
             f"({span((a['audit']['low'], a['audit']['high']))}). Together with the test set that is {pct(a['pooled']['accuracy'])} "
             f"({span((a['pooled']['low'], a['pooled']['high']))}, {a['pooled']['n']} tenders).")
 
 
+def labels(times=Path("data/labels/tenders_times.csv")):
+    """Who made the labels is only stated when the labelling tool recorded an answer for every tender."""
+    parts = [extra("reports/agreement.json", agreement)]
+    if times.exists() and (t := pd.read_csv(times).drop_duplicates("tender_no", keep="last")).tender_no.nunique() >= N_LABELS:
+        parts.insert(0, f"One person labelled the {N_LABELS} tenders by hand, following a written guide, at {t.seconds.median():.0f} seconds each (median).")
+    return " ".join(x for x in parts if x)
+
+
 def agreement(a):
-    return "Agreement when 40 tenders were labelled again: " + "; ".join(
-        f"{who}, {pct(k['agreement'])} the same, kappa {k['kappa']:.2f} ({k['low']:.2f} to {k['high']:.2f})" for who, k in a.items()) + "."
+    return (f"{a['n']} of the test tenders were labelled a second time without seeing the first label: {pct(a['agreement'])} came out "
+            f"the same, kappa {a['kappa']:.2f} (95% interval {a['low']:.2f} to {a['high']:.2f}).")
 
 
-def hours(results, times="data/labels/tenders_times.csv"):
-    if not Path(times).exists():
+def hours(results, times=Path("data/labels/tenders_times.csv")):
+    if not times.exists():
         return ""
     seconds = pd.read_csv(times).drop_duplicates("tender_no", keep="last").seconds.median()
     saved = TENDERS_PER_YEAR * results["queue"]["coverage"] * seconds / 3600
-    return (f"Labelling took me {seconds:.0f} seconds per tender (median). At about {TENDERS_PER_YEAR:,.0f} tenders a year, the automatic "
-            f"share saves roughly {saved:.0f} hours of sorting a year. The gain is a consistent view of all tenders more than the time.")
+    return (f"At that speed and about {TENDERS_PER_YEAR:,.0f} tenders a year, the automatic share saves roughly {saved:.0f} hours of "
+            f"sorting a year. The gain is a consistent view of all tenders more than the time.")
 
 
 def blocks(results, frozen):
-    facts = [extra("reports/audit.json", audit), gain(results, frozen), curve(results), extra("reports/agreement.json", agreement)]
-    readme = [headline(results, frozen), "![Accuracy of the automatic answers against the share that is automatic](reports/figures/coverage_accuracy.png)",
+    facts = [extra("reports/audit.json", audit), gain(results, frozen), curve(results)]
+    readme = [headline(results, frozen), labels(), "![Accuracy of the automatic answers against the share that is automatic](reports/figures/coverage_accuracy.png)",
               table(results, frozen), *facts, hours(results), "[One-page summary](reports/summary.md) | [Cross-validation](reports/cv.md) | [Tenders per category](reports/spend_summary.md)"]
-    summary = ["# Can Singapore's government tenders be categorised automatically?", headline(results, frozen), extra("reports/audit.json", audit), hours(results),
-               "## What was built", "A model trained on hand-labelled tenders reads a tender description and picks one of the GeBIZ categories. When it is not sure enough, "
+    summary = ["# Can Singapore's government tenders be categorised automatically?", headline(results, frozen), labels(), extra("reports/audit.json", audit), hours(results),
+               "## What was built", "A model trained on labelled tenders reads a tender description and picks one of the GeBIZ categories. When it is not sure enough, "
                "the tender goes to a review queue instead. The app sorts a CSV of tenders this way.",
                "## What it compares with", gain(results, frozen), table(results, frozen),
-               "## What to keep in mind", f"- One person made the labels, 400 in total, and {results['n_unclear']} of the {results['n_test']} test tenders were too unclear to categorise.\n"
+               "## What to keep in mind", f"- There are 400 labels in total, and {results['n_unclear']} of the {results['n_test']} test tenders were too unclear to categorise.\n"
                "- The test set is small, so the intervals are wide.\n- The data ends in March 2026 and is published once a year.\n"
                "- Dollar totals are estimates, because many award amounts are unit prices."]
     return ["\n\n".join(x for x in part if x) for part in (readme, summary)]

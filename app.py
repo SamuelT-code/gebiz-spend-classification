@@ -60,7 +60,7 @@ def review():
         point = results["curve"][round(100 * t)]
         if point["n_auto"]:
             st.markdown(f"On {results['n_test']} test tenders, this setting answered **{point['coverage']:.0%}** automatically "
-                        f"and **{point['accuracy']:.0%}** of those answers were right.")
+                        f"and **{point['accuracy']:.0%}** of those answers agreed with the label.")
         else:
             st.markdown("No test tender reached this setting.")
         low, high = results["queue"]["accuracy_interval"]
@@ -111,7 +111,7 @@ def overview():
     g = g.sort_values("tenders", ascending=False)
     y = alt.Y("category:N", sort=g.category.tolist(), title=None,
               axis=alt.Axis(labelLimit=320, labelFontSize=13, labelOverlap=False, ticks=False, domain=False))
-    long = g.melt(["category", "tenders"], ["sure", "unsure"], "kind", "n").replace({"kind": {"sure": "Automatic or labelled by hand", "unsure": "Needs checking"}})
+    long = g.melt(["category", "tenders"], ["sure", "unsure"], "kind", "n").replace({"kind": {"sure": "Automatic or labelled", "unsure": "Needs checking"}})
     bars = alt.Chart(long).mark_bar(height=18).encode(
         y=y, x=alt.X("n:Q", title="Tenders", axis=alt.Axis(tickCount=5)),
         color=alt.Color("kind:N", title=None, legend=alt.Legend(orient="top", labelLimit=300, labelFontSize=13), scale=alt.Scale(range=[primary, "#c3c6d1"])),

@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from label_cli import load_keys, run
+from label_cli import explain, load_keys, run
 
 KEYS = {"a": "construction", "b": "misc", "x": "unclear"}
 
@@ -68,3 +68,11 @@ def test_records_seconds_per_answer(sheet):
     run(sheet, KEYS, ask=lambda p: next(it), show=lambda s: None, clock=lambda: next(ticks, 200))
     times = pd.read_csv(sheet.with_name("s_times.csv"))
     assert times.values.tolist() == [["T1", 12], ["T2", 7]]
+
+
+def test_question_mark_explains_the_categories(sheet, tmp_path):
+    c = tmp_path / "c.csv"
+    c.write_text("key,category,gebiz_heading,gebiz_subcategories\na,construction,Construction,Piling; Demolition\n")
+    shown, it = [], iter(["?", "q"])
+    run(sheet, KEYS, ask=lambda p: next(it), show=shown.append, explain=explain(c))
+    assert "Piling; Demolition" in "".join(shown) and pd.read_csv(sheet).category.isna().all()

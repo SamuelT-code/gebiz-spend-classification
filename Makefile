@@ -31,6 +31,7 @@ sample: load
 label:
 	$(PY) src/label_cli.py $(SHEET)
 
+# test tenders in random order, so stopping early still leaves a fair sample
 relabel:
 	$(PY) src/relabel.py draw
 

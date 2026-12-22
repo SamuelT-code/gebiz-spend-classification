@@ -1,14 +1,14 @@
 # GeBIZ Spend Classification
 
-How many Singapore government tenders can a model sort into spending categories on its own, and how many still need a person? This project tests that for an analyst who wants at least 90% of the automatic answers to be right. The public data has no category per tender, so the labels are made by hand.
+How many Singapore government tenders can a model sort into spending categories on its own, and how many still need a person? This project tests that for an analyst who wants at least 90% of the automatic answers to be right. The public data has no category per tender, so 400 tenders are labelled for this project, following a [written guide](docs/labelling_guide.md).
 
 ## Results
 
 <!-- results:start -->
-Not available yet. The code runs from raw data to the app, but the 400 tenders still have to be labelled by hand.
+Not available yet. The 400 tenders are being labelled.
 <!-- results:end -->
 
-The [evaluation rules](docs/evaluation.md) and the test cutoff were committed before the first label. The test set is opened once, for all models together.
+The test cutoff was committed before the first label, and the [evaluation rules](docs/evaluation.md) before any model was scored. The test set is opened once, for all models together.
 
 ## Data
 
@@ -37,6 +37,7 @@ To redo the project from the start:
 | Step | Command |
 | --- | --- |
 | Label the 400 tenders | `make label` |
+| Label test tenders a second time and measure the agreement | `make relabel`, `make label SHEET=data/labels/relabel.csv`, `make agreement` |
 | Majority, keyword and TF-IDF models | `make baseline` |
 | Embeddings, SetFit and the LLM (own environment, see `requirements-models.txt`) | `python src/neural.py`, `python src/llm.py` |
 | Pick the model and threshold from cross-validation and freeze them | `make choose` |

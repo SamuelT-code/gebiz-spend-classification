@@ -1,6 +1,6 @@
 # Evaluation rules
 
-Written before any tender had a label, so that no rule can be picked after seeing a score.
+Fixed before any model was scored, so that no rule can be picked after seeing a result.
 
 ## Question
 
@@ -10,8 +10,10 @@ What share of tenders can be categorised automatically while at least 90% of tho
 
 - 400 tenders, 80 per financial year, drawn with seed 42 from tenders whose description has at least two words.
 - Each tender gets one category from [categories.csv](categories.csv), following the [labelling guide](labelling_guide.md), or "unclear" when the text does not say enough.
+- The labeller sees the description and the agency. The award date and the tender number stay hidden, because they would show which tenders are in the test set.
+- Test tenders can be labelled a second time without seeing the first label. The agreement is reported as Cohen's kappa with a 95% bootstrap interval, and the first labels stay as they are.
+- Draft labels were used to try out the code. They were removed, with every model trained on them, before the final labelling.
 - A category with fewer than 15 labels is merged into "misc". This uses label counts only and happens before any model is scored.
-- 40 tenders are labelled again two days later without looking at the first answer. A second person labels the same 40. Both agreements are reported as Cohen's kappa with a 95% bootstrap interval.
 - Labels do not change after a model has been scored.
 
 ## Split
@@ -36,5 +38,5 @@ Unclear tenders are left out of macro-F1. For the threshold, coverage and accura
 ## Test and audit
 
 - Models, threshold and test predictions are frozen with checksums and committed. Then the test set is opened once for all models, with 95% intervals from 1,000 bootstrap resamples.
-- About 100 test tenders give a wide interval, roughly 8 points either way if 55 of them are automatic and 90% are right. So after the freeze I draw 150 more tenders at random (seed 42) from those awarded since the cutoff, outside the 400, that the frozen model decides automatically. I label them without seeing its answers.
+- About 100 test tenders give a wide interval, roughly 8 points either way if 55 of them are automatic and 90% are right. So after the freeze 150 more tenders are drawn at random (seed 42) from those awarded since the cutoff, outside the 400, that the frozen model decides automatically. They are labelled the same way, without showing the model's answers.
 - Accuracy is reported for the test set, the audit, and both together. Nothing is tuned afterwards.
