@@ -9,4 +9,8 @@ gatherUsageStats = false
 
 [theme]
 base = "light"
+primaryColor = "#1f4bff"
+backgroundColor = "#f7f7fa"
+secondaryBackgroundColor = "#eceef6"
+textColor = "#16130f"
 headingFontSizes = ["28px", "22px", "18px", "16px", "14px", "14px"]
