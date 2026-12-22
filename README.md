@@ -2,7 +2,7 @@
 
 How many Singapore government tenders can a model sort into spending categories on its own, and how many still need a person? This project tests that for an analyst who wants at least 90% of the automatic answers to be right. The public data has no category per tender, so the labels are made by hand.
 
-Work in progress. The data is loaded and checked. Labels, models and results come next.
+Work in progress. The data is checked, 400 tenders are drawn for labelling and the test cutoff is fixed. The [evaluation rules](docs/evaluation.md) were written before the first label. Models and results come next.
 
 ## Data
 
