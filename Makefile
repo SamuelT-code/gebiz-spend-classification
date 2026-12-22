@@ -1,6 +1,9 @@
 PY ?= .venv/bin/python
 
-.PHONY: test data data-latest load quality supplier sample label baseline choose open-test relabel agreement audit audit-score classify summary app
+.PHONY: all test data data-latest load quality supplier sample label baseline choose open-test relabel agreement audit audit-score classify summary verify report app
+
+# the result steps only run once the test set has been opened
+all: test quality $(if $(wildcard reports/test_results.json),verify summary report)
 
 test:
 	$(PY) -m pytest -q
@@ -56,6 +59,12 @@ classify:
 summary: load
 	$(PY) src/example.py
 	$(PY) src/run_sql.py data/gebiz.duckdb sql/02_spend_summary.sql > reports/spend_summary.md
+
+verify:
+	$(PY) src/verify.py
+
+report:
+	$(PY) src/report.py
 
 app:
 	$(PY) -m streamlit run app.py

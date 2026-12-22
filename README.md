@@ -2,7 +2,13 @@
 
 How many Singapore government tenders can a model sort into spending categories on its own, and how many still need a person? This project tests that for an analyst who wants at least 90% of the automatic answers to be right. The public data has no category per tender, so the labels are made by hand.
 
-Work in progress. The code runs from raw data to the app, but there are no results yet: they need the hand labels, and those are not finished. The [evaluation rules](docs/evaluation.md) and the test cutoff were fixed before the first label.
+## Results
+
+<!-- results:start -->
+Not available yet. The code runs from raw data to the app, but the 400 tenders still have to be labelled by hand.
+<!-- results:end -->
+
+The [evaluation rules](docs/evaluation.md) and the test cutoff were committed before the first label. The test set is opened once, for all models together.
 
 ## Data
 
@@ -21,11 +27,12 @@ Requires Python 3.12 or newer.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-make test
-make quality
+make all
 ```
 
-The steps after that, in order:
+`make all` runs the tests, rebuilds the data checks and, once there are results, recomputes them from the frozen predictions. It needs no GPU and no internet.
+
+To redo the project from the start:
 
 | Step | Command |
 | --- | --- |
@@ -35,7 +42,9 @@ The steps after that, in order:
 | Pick the model and threshold from cross-validation and freeze them | `make choose` |
 | Open the test set, once | `make open-test` |
 | Label 150 more automatic answers | `make audit`, `make label SHEET=data/labels/audit.csv`, `make audit-score` |
-| Categorise all 12,052 tenders and start the app | `make classify summary app` |
+| Categorise all 12,052 tenders | `make classify summary` |
+| Write the results into this file | `make report` |
+| Start the app | `make app` |
 
 `make data` checks the CSV in the repo against its sha256 and works offline. `make data-latest` asks data.gov.sg for a newer version and never overwrites the pinned file.
 

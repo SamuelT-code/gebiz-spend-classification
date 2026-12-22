@@ -1,0 +1,50 @@
+import copy
+
+import pytest
+
+import report
+import verify
+
+MODEL = {"macro_f1": 0.612, "low": 0.5, "high": 0.71, "accuracy": 0.7}
+RESULTS = {"n_test": 100, "n_unclear": 6, "models": {"majority": MODEL, "tfidf_plain": MODEL, "emb": {**MODEL, "macro_f1": 0.7}},
+           "gain_over_rival": {"gain": 0.088, "low": 0.01, "high": 0.16},
+           "queue": {"threshold": 0.62, "coverage": 0.55, "n_auto": 55, "accuracy": 0.9091,
+                     "coverage_interval": [0.45, 0.65], "accuracy_interval": [0.83, 0.98]}}
+FROZEN = {"main": "emb", "rival": "tfidf_plain", "threshold": {"reached": True}}
+
+
+def test_headline_has_both_intervals_and_the_count():
+    s = report.headline(RESULTS, FROZEN)
+    for part in ("55%", "45% to 65%", "91%", "83% to 98%", "55 of 100"):
+        assert part in s
+    assert "met" in s
+
+
+@pytest.mark.parametrize("accuracy, reached, say", [(0.80, True, "missed"), (0.80, False, "missed"), (0.95, False, "did not reach")])
+def test_headline_admits_a_missed_target(accuracy, reached, say):
+    r = copy.deepcopy(RESULTS)
+    r["queue"]["accuracy"] = accuracy
+    assert say in report.headline(r, {**FROZEN, "threshold": {"reached": reached}})
+
+
+def test_gain_is_only_claimed_when_the_interval_is_above_zero():
+    assert "higher" in report.gain(RESULTS, FROZEN)
+    r = copy.deepcopy(RESULTS)
+    r["gain_over_rival"]["low"] = -0.02
+    assert "not shown" in report.gain(r, FROZEN)
+
+
+def test_fill_replaces_only_the_block_and_is_repeatable():
+    text = f"top\n{report.START}\nold\n{report.END}\nbottom\n"
+    once = report.fill(text, "new")
+    assert once == f"top\n{report.START}\nnew\n{report.END}\nbottom\n" == report.fill(once, "new")
+    with pytest.raises(SystemExit, match="marker"):
+        report.fill("no markers", "new")
+
+
+def test_verify_names_the_value_that_differs():
+    assert verify.differences(RESULTS, copy.deepcopy(RESULTS)) == []
+    other = copy.deepcopy(RESULTS)
+    other["queue"]["accuracy"] = 0.95
+    other["models"]["emb"]["low"] += 1e-12  # rounding noise is fine
+    assert verify.differences(RESULTS, other) == ["queue.accuracy: 0.9091 became 0.95"]
