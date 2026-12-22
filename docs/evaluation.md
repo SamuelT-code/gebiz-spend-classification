@@ -9,7 +9,7 @@ What share of tenders can be categorised automatically while at least 90% of tho
 ## Labels
 
 - 400 tenders, 80 per financial year, drawn with seed 42 from tenders whose description has at least two words.
-- Each tender gets one category, or "unclear" when the text does not say enough.
+- Each tender gets one category from [categories.csv](categories.csv), following the [labelling guide](labelling_guide.md), or "unclear" when the text does not say enough.
 - A category with fewer than 15 labels is merged into "misc". This uses label counts only and happens before any model is scored.
 - 40 tenders are labelled again two days later without looking at the first answer. A second person labels the same 40. Both agreements are reported as Cohen's kappa with a 95% bootstrap interval.
 - Labels do not change after a model has been scored.
@@ -21,10 +21,11 @@ What share of tenders can be categorised automatically while at least 90% of tho
 
 ## Models
 
-Majority class, keyword rules, TF-IDF with logistic regression, sentence embeddings with logistic regression, SetFit, and an open-weights LLM without training. The LLM prompt is written using training tenders only. It is a comparison and cannot become the main model, because it gives no confidence score to build a review queue on.
+Majority class, keyword rules, TF-IDF with logistic regression (three stop word lists), sentence embeddings with logistic regression, SetFit (two encoders, 10 or 20 iterations), and an open-weights LLM (Qwen3-4B) without training. The keyword rules and the LLM prompt use only the official GeBIZ category names, so they were not tuned on any tender. It is a comparison and cannot become the main model, because it gives no confidence score to build a review queue on.
 
 - Main metric: macro-F1, averaged over the three folds. Accuracy is reported next to it.
 - Start from TF-IDF. Move to embeddings, then to SetFit, only if the average is at least 0.02 higher and it wins in at least two folds.
+- The main model is compared with TF-IDF, or with the best neural model if TF-IDF is the main model. Both are also trained on 50, 100, 200 and all training tenders with three seeds, to see whether more labels would help.
 
 ## Threshold
 

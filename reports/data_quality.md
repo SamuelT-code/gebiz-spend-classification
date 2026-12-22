@@ -13,7 +13,7 @@ Source: Government Procurement via GeBIZ, data.gov.sg, downloaded 22 December 20
 | 7 | Exact duplicates | None | Nothing to drop |
 | 8 | Award amounts | 1,788 of 11,413 awarded tenders (15.7%) total under S$90,000, and 641 under S$1,000 | Do not read every amount as spending, see below |
 | 9 | Supplier names | 6,151 names, 6,138 after cleaning rules | Names are already consistent, see [supplier_names.md](supplier_names.md) |
-| 10 | Descriptions | Median 15 words, 187 tenders under 5 words, 674 tenders share their description with another | Short ones are usually clear ("Rental of Mobile Toilets"). Scores are also reported without shared descriptions |
+| 10 | Descriptions | Median 15 words, 187 tenders under 5 words, 674 tenders share their description with another | Short ones are usually clear ("Rental of Mobile Toilets"). In the 400 drawn tenders, no test description repeats a training one |
 | 11 | Spread over time | 2,332 to 2,480 tenders per financial year. March has 1,132 tenders, the average month 1,004 | No year-end rush worth modelling, by count or by value |
 | 12 | Conflicting rows | No tender has two dates or two descriptions | One row per tender is safe |
 | 13 | "Quotation" in the text | 5 tenders | Ignored |
