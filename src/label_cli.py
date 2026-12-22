@@ -2,6 +2,7 @@
 
 The award date stays hidden, otherwise it would show which tenders are in the test set.
 """
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -42,4 +43,4 @@ if __name__ == "__main__":
     for needed in (SPLIT, CATEGORIES):
         if not needed.exists():
             raise SystemExit(f"{needed} is missing.")
-    run(SHEET, load_keys(CATEGORIES))
+    run(sys.argv[1] if len(sys.argv) > 1 else SHEET, load_keys(CATEGORIES))
