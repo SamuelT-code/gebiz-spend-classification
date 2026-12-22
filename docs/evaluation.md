@@ -1,0 +1,39 @@
+# Evaluation rules
+
+Written before any tender had a label, so that no rule can be picked after seeing a score.
+
+## Question
+
+What share of tenders can be categorised automatically while at least 90% of those answers are right? The 90% is a target to test, not a result.
+
+## Labels
+
+- 400 tenders, 80 per financial year, drawn with seed 42 from tenders whose description has at least two words.
+- Each tender gets one category, or "unclear" when the text does not say enough.
+- A category with fewer than 15 labels is merged into "misc". This uses label counts only and happens before any model is scored.
+- 40 tenders are labelled again two days later without looking at the first answer. A second person labels the same 40. Both agreements are reported as Cohen's kappa with a 95% bootstrap interval.
+- Labels do not change after a model has been scored.
+
+## Split
+
+- The newest quarter of the 400 is the test set. The cutoff is a date in `data/labels/split.json`, so tenders awarded on one day stay together.
+- Every choice comes from cross-validation on the older tenders, in three expanding folds: train on 2021 and validate on 2022, train on 2021-2022 and validate on 2023, train on 2021-2023 and validate on the 2024 tenders before the cutoff.
+
+## Models
+
+Majority class, keyword rules, TF-IDF with logistic regression, sentence embeddings with logistic regression, SetFit, and an open-weights LLM without training. The LLM prompt is written using training tenders only. It is a comparison and cannot become the main model, because it gives no confidence score to build a review queue on.
+
+- Main metric: macro-F1, averaged over the three folds. Accuracy is reported next to it.
+- Start from TF-IDF. Move to embeddings, then to SetFit, only if the average is at least 0.02 higher and it wins in at least two folds.
+
+## Threshold
+
+A tender is automatic when the model's highest probability reaches the threshold. The threshold is the lowest value where out-of-fold accuracy (folds 2 and 3) is at least 90%, there and at every higher threshold that still covers 20 tenders. If there is none, I report that the target was missed.
+
+Unclear tenders are left out of macro-F1. For the threshold, coverage and accuracy they count like any other tender, and an automatic answer on one counts as wrong. In real use nobody removes them first.
+
+## Test and audit
+
+- Models, threshold and test predictions are frozen with checksums and committed. Then the test set is opened once for all models, with 95% intervals from 1,000 bootstrap resamples.
+- About 100 test tenders give a wide interval, roughly 8 points either way if 55 of them are automatic and 90% are right. So after the freeze I draw 150 more tenders at random (seed 42) from those awarded since the cutoff, outside the 400, that the frozen model decides automatically. I label them without seeing its answers.
+- Accuracy is reported for the test set, the audit, and both together. Nothing is tuned afterwards.
