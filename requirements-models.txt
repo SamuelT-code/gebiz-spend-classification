@@ -1,0 +1,10 @@
+# only for src/neural.py and src/llm.py, in an environment of its own (Python 3.12 or 3.13)
+torch==2.16.0
+transformers==5.16.1
+sentence-transformers==6.0.1
+setfit==1.2.0
+datasets==5.0.1
+evaluate==0.4.6
+accelerate==1.16.0
+scikit-learn==1.10.0
+pandas==3.1.2
