@@ -1,6 +1,6 @@
 PY ?= .venv/bin/python
 
-.PHONY: test data data-latest load quality supplier pairs label-pairs
+.PHONY: test data data-latest load quality supplier sample label
 
 test:
 	$(PY) -m pytest -q
@@ -20,8 +20,10 @@ quality: load
 supplier: data
 	$(PY) src/supplier_match.py data/supplier_pairs.csv
 
-pairs: supplier
-	$(PY) src/pair_sample.py data/supplier_pairs.csv
+# refuses to run again once the sheet exists
+sample: load
+	$(PY) src/label_sample.py
+	$(PY) src/freeze_split.py
 
-label-pairs:
-	$(PY) src/label_cli.py pairs
+label:
+	$(PY) src/label_cli.py

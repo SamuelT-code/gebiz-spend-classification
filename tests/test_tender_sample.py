@@ -20,6 +20,7 @@ def test_sample_is_balanced_unique_and_unlabelled():
     s = draw_sample(tenders(), n=50, seed=42, min_words=3)
     assert s.tender_no.is_unique and len(s) == 50
     assert s.category.isna().all()
+    assert list(s.columns) == ["tender_no", "award_date", "agency", "tender_description", "category", "note"]
     assert s.merge(tenders(), on="tender_no").fiscal_year.value_counts().eq(10).all()
     pd.testing.assert_frame_equal(s, draw_sample(tenders(), n=50, seed=42, min_words=3))
 

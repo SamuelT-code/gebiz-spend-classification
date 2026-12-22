@@ -27,21 +27,6 @@ def candidate_pairs(names, min_score=80):
     return pairs.sort_values(["score", "a", "b"], ascending=[False, True, True], ignore_index=True)
 
 
-def cluster_keys(pairs, threshold):
-    """Union-find. Merging is transitive, so check the largest clusters by eye."""
-    parent = {}
-
-    def root(x):
-        while parent.setdefault(x, x) != x:
-            x = parent[x]
-        return x
-
-    for a, b in pairs.loc[pairs.score >= threshold, ["a", "b"]].itertuples(index=False):
-        ra, rb = sorted((root(a), root(b)))
-        parent[rb] = ra
-    return {x: root(x) for x in list(parent)}
-
-
 if __name__ == "__main__":
     raw = pd.read_csv("data/raw/gebiz.csv", dtype=str).supplier_name
     raw = raw[raw != "Unknown"]

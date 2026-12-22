@@ -14,15 +14,15 @@ def draw_sample(tenders, n, seed, min_words):
     # shuffled, so labelling habits do not follow the calendar
     picked = picked.sample(frac=1, random_state=seed).reset_index(drop=True)
     return picked[["tender_no", "award_date", "agency", "tender_description"]].assign(
-        category=None, unclear=None, note=None)
+        category=None, note=None)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--n", type=int, default=400)
-    ap.add_argument("--min-words", type=int, required=True)
+    ap.add_argument("--min-words", type=int, default=2)
     a = ap.parse_args()
     with duckdb.connect("data/gebiz.duckdb", read_only=True) as con:
         tenders = con.execute("SELECT * FROM tenders").df()
     # mode x: never replace a sheet that may already hold labels
-    draw_sample(tenders, a.n, 42, a.min_words).to_csv("data/labels/tenders_to_label.csv", index=False, mode="x")
+    draw_sample(tenders, a.n, 42, a.min_words).to_csv("data/labels/tenders.csv", index=False, mode="x")

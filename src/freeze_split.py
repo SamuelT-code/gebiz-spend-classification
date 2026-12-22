@@ -15,7 +15,7 @@ def choose_cutoff(dates, share):
 
 
 if __name__ == "__main__":
-    d = pd.read_csv("data/labels/tenders_to_label.csv", parse_dates=["award_date"])
+    d = pd.read_csv("data/labels/tenders.csv", parse_dates=["award_date"])
     if d.category.notna().any():
         raise SystemExit("Some tenders already have a label. The cutoff has to come first.")
     cut = choose_cutoff(d.award_date, share=0.25)

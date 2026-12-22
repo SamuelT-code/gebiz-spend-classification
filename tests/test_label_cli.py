@@ -1,38 +1,48 @@
 import pandas as pd
+import pytest
 
-from label_cli import run
+from label_cli import load_keys, run
 
-KEYS = {"1": "1", "0": "0"}
+KEYS = {"a": "construction", "b": "misc", "x": "unclear"}
 
 
+@pytest.fixture
 def sheet(tmp_path):
     p = tmp_path / "s.csv"
-    pd.DataFrame({"pair_id": [1, 2, 3], "a": ["A", "B", "C"], "same_supplier": None, "note": None}).to_csv(p, index=False)
+    pd.DataFrame({"tender_no": ["T1", "T2", "T3"], "award_date": "2025-01-01", "agency": "HDB",
+                  "tender_description": ["Works", "Chairs", "Boats"], "category": None, "note": None}).to_csv(p, index=False)
     return p
 
 
-def answers(*items):
-    it = iter(items)
-    return lambda prompt="": next(it)
+def label(path, *answers, show=lambda s: None):
+    it = iter(answers)
+    run(path, KEYS, ask=lambda prompt: next(it), show=show)
+    return pd.read_csv(path, dtype=str)
 
 
-def test_saves_every_answer_and_resumes(tmp_path):
-    p, shown = sheet(tmp_path), []
-    run(p, "same_supplier", ["a"], KEYS, ask=answers("1", "q"), show=shown.append)
-    assert pd.read_csv(p, dtype=str).same_supplier.tolist()[0] == "1"
-    run(p, "same_supplier", ["a"], KEYS, ask=answers("0", "1"), show=shown.append)
-    assert pd.read_csv(p, dtype=str).same_supplier.tolist() == ["1", "0", "1"]
+def test_saves_every_answer_and_resumes(sheet):
+    assert label(sheet, "a", "q").category.tolist()[0] == "construction"
+    assert label(sheet, "x", "b").category.tolist() == ["construction", "unclear", "misc"]
 
 
-def test_undo_bad_keys_and_notes(tmp_path):
-    p = sheet(tmp_path)
-    run(p, "same_supplier", ["a"], KEYS, ask=answers("x", "1", "u", "0 same address", "q"), show=lambda s: None)
-    d = pd.read_csv(p, dtype=str)
-    assert d.same_supplier.tolist()[0] == "0" and d.note.tolist()[0] == "same address"
+def test_undo_wrong_keys_and_notes(sheet):
+    d = label(sheet, "z", "a", "u", "b spare parts", "q")
+    assert d.category.tolist()[0] == "misc" and d.note.tolist()[0] == "spare parts"
+    assert d.category.isna().sum() == 2
 
 
-def test_only_the_asked_columns_are_shown(tmp_path):
-    p, shown = sheet(tmp_path), []
-    d = pd.read_csv(p); d["award_date"] = "2025-01-01"; d.to_csv(p, index=False)
-    run(p, "same_supplier", ["a"], KEYS, ask=answers("q"), show=shown.append)
-    assert "2025-01-01" not in "".join(shown)
+def test_shows_text_and_agency_but_never_the_date(sheet):
+    shown = []
+    label(sheet, "q", show=shown.append)
+    text = "".join(shown)
+    assert "Works" in text and "HDB" in text and "2025-01-01" not in text
+
+
+def test_keys_must_be_unique_and_free(tmp_path):
+    p = tmp_path / "c.csv"
+    p.write_text("key,category\na,construction\nb,misc\n")
+    assert load_keys(p) == {"a": "construction", "b": "misc", "x": "unclear"}
+    for bad in ("a,one\na,two\n", "q,one\n", "x,one\n"):
+        p.write_text("key,category\n" + bad)
+        with pytest.raises(SystemExit):
+            load_keys(p)
