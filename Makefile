@@ -1,6 +1,6 @@
 PY ?= .venv/bin/python
 
-.PHONY: test data data-latest load quality supplier sample label
+.PHONY: test data data-latest load quality supplier sample label baseline choose open-test relabel agreement audit audit-score
 
 test:
 	$(PY) -m pytest -q
@@ -26,4 +26,26 @@ sample: load
 	$(PY) src/freeze_split.py
 
 label:
-	$(PY) src/label_cli.py
+	$(PY) src/label_cli.py $(SHEET)
+
+relabel:
+	$(PY) src/relabel.py draw
+
+agreement:
+	$(PY) src/relabel.py score
+
+baseline:
+	$(PY) src/baseline.py
+
+# after src/neural.py and src/llm.py
+choose:
+	$(PY) src/choose.py
+
+open-test:
+	$(PY) src/open_test.py --open-test
+
+audit:
+	$(PY) src/audit.py draw
+
+audit-score:
+	$(PY) src/audit.py score
