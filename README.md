@@ -2,7 +2,7 @@
 
 How many Singapore government tenders can a model sort into spending categories on its own, and how many still need a person? This project tests that for an analyst who wants at least 90% of the automatic answers to be right. The public data has no category per tender, so the labels are made by hand.
 
-Work in progress. The data is checked, 400 tenders are drawn for labelling and the test cutoff is fixed. The [evaluation rules](docs/evaluation.md) were written before the first label. Models and results come next.
+Work in progress. The code runs from raw data to the app, but there are no results yet: they need the hand labels, and those are not finished. The [evaluation rules](docs/evaluation.md) and the test cutoff were fixed before the first label.
 
 ## Data
 
@@ -24,6 +24,18 @@ python3 -m venv .venv
 make test
 make quality
 ```
+
+The steps after that, in order:
+
+| Step | Command |
+| --- | --- |
+| Label the 400 tenders | `make label` |
+| Majority, keyword and TF-IDF models | `make baseline` |
+| Embeddings, SetFit and the LLM (own environment, see `requirements-models.txt`) | `python src/neural.py`, `python src/llm.py` |
+| Pick the model and threshold from cross-validation and freeze them | `make choose` |
+| Open the test set, once | `make open-test` |
+| Label 150 more automatic answers | `make audit`, `make label SHEET=data/labels/audit.csv`, `make audit-score` |
+| Categorise all 12,052 tenders and start the app | `make classify summary app` |
 
 `make data` checks the CSV in the repo against its sha256 and works offline. `make data-latest` asks data.gov.sg for a newer version and never overwrites the pinned file.
 
