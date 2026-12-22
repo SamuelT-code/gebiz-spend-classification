@@ -64,17 +64,24 @@ SETTINGS = {"emb": embeddings, "setfit_bge_10": lambda: setfit("bge", 10), "setf
             "setfit_mpnet_10": lambda: setfit("mpnet", 10), "setfit_mpnet_20": lambda: setfit("mpnet", 20)}
 
 
+def train(name, d, later):
+    fit_predict = SETTINGS[name]()
+    write(name, d, later, fit_predict)
+    model, folder = fit_predict.model, Path("models") / name
+    folder.mkdir(parents=True, exist_ok=True)
+    model.save_pretrained(folder) if name.startswith("setfit") else joblib.dump({"encoder": ENCODERS["bge"], "head": model}, folder / "model.joblib")
+
+
+def curve(name, d):
+    write_curve(name, d, SETTINGS[name]())
+
+
 if __name__ == "__main__":
-    d, later = load(), later_tenders()
+    d = load()
     if sys.argv[1:2] == ["curve"]:
-        write_curve(sys.argv[2], d, SETTINGS[sys.argv[2]]())
-        raise SystemExit
-    for name in sys.argv[1:] or [n for n in SETTINGS if not (PREDS / f"{n}.csv").exists()]:
-        start = time.time()
-        fit_predict = SETTINGS[name]()
-        write(name, d, later, fit_predict)
-        model = fit_predict.model
-        folder = Path("models") / name
-        folder.mkdir(parents=True, exist_ok=True)
-        model.save_pretrained(folder) if name.startswith("setfit") else joblib.dump({"encoder": ENCODERS["bge"], "head": model}, folder / "model.joblib")
-        print(f"{name}: {(time.time() - start) / 60:.1f} min", flush=True)
+        curve(sys.argv[2], d)
+    else:
+        for name in sys.argv[1:] or [n for n in SETTINGS if not (PREDS / f"{n}.csv").exists()]:
+            start = time.time()
+            train(name, d, later_tenders())
+            print(f"{name}: {(time.time() - start) / 60:.1f} min", flush=True)
