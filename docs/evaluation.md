@@ -23,7 +23,7 @@ What share of tenders can be categorised automatically while at least 90% of tho
 
 ## Models
 
-Majority class, keyword rules, TF-IDF with logistic regression (three stop word lists), sentence embeddings with logistic regression, SetFit (two encoders, 10 or 20 iterations), and an open-weights LLM (Qwen3-4B) without training. The keyword rules and the LLM prompt use only the official GeBIZ category names, so they were not tuned on any tender. It is a comparison and cannot become the main model, because it gives no confidence score to build a review queue on.
+Majority class, keyword rules, TF-IDF with logistic regression (three stop word lists), sentence embeddings with logistic regression, SetFit (two encoders, 10 or 20 iterations), and an open-weights LLM (Qwen3-4B) without training, whose answer can only be one of the category names. The keyword rules and the LLM prompt use only the official GeBIZ category names, so they were not tuned on any tender. It is a comparison and cannot become the main model, because it gives no confidence score to build a review queue on.
 
 - Main metric: macro-F1, averaged over the three folds. Accuracy is reported next to it.
 - Start from TF-IDF. Move to embeddings, then to SetFit, only if the average is at least 0.02 higher and it wins in at least two folds.
