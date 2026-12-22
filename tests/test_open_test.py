@@ -43,13 +43,15 @@ def test_opens_once_unless_there_is_a_reason(repo):
     assert len(open_test.LOG.read_text().splitlines()) == 2
 
 
-def test_scores_cover_every_model_and_count_unclear(labelled):
+def test_scores_cover_every_model_and_count_unclear(labelled, tmp_path):
     later = pd.DataFrame({"tender_no": ["L1"], "text": ["road works"]})
     p = build(labelled, later, tfidf(None))
     test_rows = labelled.index[labelled.split == "test"]
     labelled.loc[test_rows[0], "label"] = "unclear"
     frozen = {"models": ["tfidf_plain", "copy"], "main": "copy", "rival": "tfidf_plain", "threshold": {"threshold": 0.0}}
-    r = open_test.score(labelled, {"tfidf_plain": p, "copy": p}, frozen)
+    p[p.fold == "test"][["tender_no", "pred"]].to_csv(tmp_path / "copy__50__42.csv", index=False)
+    r = open_test.score(labelled, {"tfidf_plain": p, "copy": p}, frozen, curves=tmp_path)
+    assert [(c["model"], c["size"], c["macro_f1"]) for c in r["learning_curve"]] == [("copy", 50, 1.0)]
     n = len(test_rows)
     assert (r["n_test"], r["n_unclear"]) == (n, 1)
     assert r["models"]["copy"]["accuracy"] == 1 and r["gain_over_rival"]["gain"] == 0

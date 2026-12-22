@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from audit import audit_score, draw_audit
-from relabel import agreement, blank_sheet
+from relabel import agreement, blank_sheet, finished
 
 
 def test_relabel_sheet_has_no_first_answers():
@@ -19,6 +19,15 @@ def test_agreement_lists_the_differences():
     r, diff = agreement(a, b)
     assert r["agreement"] == 0.75 and r["kappa"] == pytest.approx(0.5)
     assert diff.tender_no.tolist() == ["d"]
+
+
+def test_an_unfinished_sheet_is_skipped(tmp_path):
+    p = tmp_path / "s.csv"
+    assert not finished(p)
+    p.write_text("tender_no,category\na,misc\nb,\n")
+    assert not finished(p)
+    p.write_text("tender_no,category\na,misc\n")
+    assert finished(p)
 
 
 def test_audit_draws_only_automatic_later_tenders_without_the_answer():

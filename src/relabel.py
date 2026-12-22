@@ -19,6 +19,10 @@ def blank_sheet(d, n, seed):
     return d.sample(n, random_state=seed).assign(category=None, note=None)
 
 
+def finished(path):
+    return Path(path).exists() and pd.read_csv(path).category.notna().all()
+
+
 def agreement(first, second):
     m = first.merge(second[["tender_no", "category"]], on="tender_no", suffixes=("_first", "_second"), validate="1:1")
     diff = m[m.category_first != m.category_second]
@@ -33,8 +37,12 @@ if __name__ == "__main__":
         raise SystemExit
     out = {}
     for who, path in SHEETS.items():
-        if Path(path).exists():
+        if not finished(path):
+            print(f"{path} is not finished, left out")
+        else:
             out[who], diff = agreement(first, read_labels(path))
             print(f"\n{who}\n{diff.to_string(index=False)}")
+    if not out:
+        raise SystemExit(1)
     Path("reports/agreement.json").write_text(json.dumps(out, indent=2) + "\n")
     print(json.dumps(out, indent=2))

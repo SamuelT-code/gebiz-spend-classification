@@ -31,6 +31,10 @@ def read_frozen():
     return frozen
 
 
+def read_preds(frozen):
+    return {n: pd.read_csv(PREDS / f"{n}.csv", dtype={"fold": str}) for n in frozen["models"]}
+
+
 def log_opening(reason):
     if LOG.exists() and not reason:
         raise SystemExit("The test set was already opened. A second run needs --again with the reason.")
@@ -51,7 +55,7 @@ def with_interval(fn, *arrays):
     return {"value": fn(*arrays), "low": low, "high": high}
 
 
-def score(d, preds, frozen):
+def score(d, preds, frozen, curves=PREDS / "curve"):
     rows = {n: test_rows(d, preds[n], n) for n in frozen["models"]}
     clear = {n: m[m.label != "unclear"] for n, m in rows.items()}
     out = {"n_test": int((d.split == "test").sum()), "n_unclear": int(((d.split == "test") & (d.label == "unclear")).sum()),
@@ -69,10 +73,11 @@ def score(d, preds, frozen):
                     "coverage_interval": bootstrap(lambda a: a.mean(), auto),
                     "accuracy_interval": bootstrap(lambda a, r: r[a == 1].mean() if a.any() else float("nan"), auto, right)}
     out["curve"] = [{"threshold": i / 100, **coverage(m.label, m.pred, confidence(m), i / 100)} for i in range(100)]
+    out["learning_curve"] = score_learning_curve(d, sorted({frozen["main"], frozen["rival"]}), curves)
     return out
 
 
-def score_learning_curve(d, names, folder=PREDS / "curve"):
+def score_learning_curve(d, names, folder):
     out = []
     for name in names:
         for f in sorted(folder.glob(f"{name}__*.csv")):
@@ -89,11 +94,10 @@ if __name__ == "__main__":
     ap.add_argument("--again", metavar="REASON")
     a = ap.parse_args()
     frozen, d = read_frozen(), load()
-    preds = {n: pd.read_csv(PREDS / f"{n}.csv", dtype={"fold": str}) for n in frozen["models"]}
+    preds = read_preds(frozen)
     # a run that fails halfway still counts as an opening
     log_opening(a.again)
     results = score(d, preds, frozen)
-    results["learning_curve"] = score_learning_curve(d, sorted({frozen["main"], frozen["rival"]}))
     RESULTS.write_text(json.dumps(results, indent=2) + "\n")
     figures.draw(results)
     print(json.dumps({k: results[k] for k in ("models", "gain_over_rival", "queue")}, indent=2))
