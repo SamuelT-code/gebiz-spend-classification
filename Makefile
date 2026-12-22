@@ -1,6 +1,6 @@
 PY ?= .venv/bin/python
 
-.PHONY: test data data-latest load quality supplier sample label baseline choose open-test relabel agreement audit audit-score
+.PHONY: test data data-latest load quality supplier sample label baseline choose open-test relabel agreement audit audit-score classify summary app
 
 test:
 	$(PY) -m pytest -q
@@ -49,3 +49,13 @@ audit:
 
 audit-score:
 	$(PY) src/audit.py score
+
+classify:
+	$(PY) src/classify.py
+
+summary: load
+	$(PY) src/example.py
+	$(PY) src/run_sql.py data/gebiz.duckdb sql/02_spend_summary.sql > reports/spend_summary.md
+
+app:
+	$(PY) -m streamlit run app.py
