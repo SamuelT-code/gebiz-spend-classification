@@ -1,10 +1,15 @@
-"""Ask an open-weights LLM for the category, without any training. Needs requirements-models.txt."""
+"""Ask an open-weights LLM for the category, without any training. Needs requirements-models.txt.
+
+It only reads the descriptions, never the labels. src/baseline.py turns the answers into a prediction file.
+"""
 import re
+from pathlib import Path
 
 import pandas as pd
 
-from dataset import CATEGORIES, folds, load, small_classes
-from predictions import PREDS
+from dataset import CATEGORIES, SHEET
+
+ANSWERS = Path("reports/llm_answers.csv")
 
 MODEL, REVISION = "Qwen/Qwen3-4B", "1cfa9a7208912126459214e8b04321603b3df60c"
 
@@ -35,11 +40,12 @@ def ask(prompts, batch=8):
         yield from tok.batch_decode(y[:, x["input_ids"].shape[1]:], skip_special_tokens=True)
 
 
+def main(tenders, categories):
+    said = list(ask([prompt(t, categories) for t in tenders.tender_description]))
+    ANSWERS.parent.mkdir(parents=True, exist_ok=True)
+    out = pd.DataFrame({"tender_no": tenders.tender_no, "category": [parse(a, list(categories.category)) for a in said], "answer": said})
+    out.to_csv(ANSWERS, index=False)
+
+
 if __name__ == "__main__":
-    d, cats = load(), pd.read_csv(CATEGORIES)
-    d = pd.concat([*(val.assign(fold=name) for name, _, val in folds(d)), d[d.split == "test"].assign(fold="test")])
-    answers = list(ask([prompt(t, cats) for t in d.tender_description]))
-    pred = pd.Series([parse(a, list(cats.category)) for a in answers])
-    pred = pred.where(~pred.isin(small_classes(d.category)), "misc")
-    PREDS.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame({"tender_no": d.tender_no.to_numpy(), "fold": d.fold.to_numpy(), "pred": pred}).to_csv(PREDS / "llm.csv", index=False)
+    main(pd.read_csv(SHEET, dtype=str), pd.read_csv(CATEGORIES))

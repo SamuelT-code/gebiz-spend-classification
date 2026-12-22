@@ -36,6 +36,15 @@ def build(d, later, fit_predict):
     return out.fillna({c: 0 for c in probas})
 
 
+def fixed(d, answers, merged):
+    """Answers that needed no training, laid out like the other models but without probabilities."""
+    out = pd.concat([*(val.assign(fold=name) for name, _, val in folds(d)), d[d.split == "test"].assign(fold="test")], ignore_index=True)
+    pred = out.tender_no.map(answers)
+    if pred.isna().any():
+        raise SystemExit(f"{pred.isna().sum()} tenders have no answer.")
+    return out[["tender_no", "fold"]].assign(pred=pred.where(~pred.isin(merged), "misc"))
+
+
 def learning_curve(d, fit_predict):
     """Test predictions of models trained on 50, 100, 200 and all training tenders."""
     train, test = final_train(d), d[d.split == "test"]

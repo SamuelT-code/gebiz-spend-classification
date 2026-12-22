@@ -10,7 +10,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 
 from dataset import CATEGORIES, later_tenders, load, small_classes
-from predictions import write, write_curve
+from llm import ANSWERS
+from predictions import PREDS, fixed, write, write_curve
 
 
 def majority(texts, labels, new):
@@ -50,8 +51,11 @@ def tfidf(stop_words):
 
 if __name__ == "__main__":
     d, later = load(), later_tenders()
+    merged = small_classes(d.category)
     write("majority", d, later, majority)
-    write("keyword", d, later, keyword_rules(pd.read_csv(CATEGORIES), small_classes(d.category)))
+    write("keyword", d, later, keyword_rules(pd.read_csv(CATEGORIES), merged))
+    if ANSWERS.exists():
+        fixed(d, pd.read_csv(ANSWERS).set_index("tender_no").category, merged).to_csv(PREDS / "llm.csv", index=False)
     settings = {"tfidf_plain": None, "tfidf_tender": Path("stopwords_tender.txt").read_text().split(), "tfidf_english": "english"}
     for name, stop in settings.items():
         fit_predict = tfidf(stop)
