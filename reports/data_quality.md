@@ -20,7 +20,7 @@ Source: Government Procurement via GeBIZ, data.gov.sg, downloaded 22 December 20
 
 ## Award amounts are not always contract values
 
-Agencies use tenders for purchases above S$90,000 ([Ministry of Finance](https://www.mof.gov.sg/policies/government-procurement/procurement-processes/)), so a total far below that needs an explanation. The descriptions point to one. A tender called "Supply of 20MM Aggregate To The HDB (Batch 89)" has an award of S$23.58, and a framework agreement for media buying has S$39. These look like unit prices or rates.
+Agencies normally use tenders for purchases above S$90,000 and quotations below that ([Ministry of Finance supplier guide](https://www.mof.gov.sg/docs/default-source/default-document-library/schemes/businesses/supplier_guide_detailed.pdf)), so a total far below the limit needs an explanation. The descriptions point to one. A tender called "Supply of 20MM Aggregate To The HDB (Batch 89)" has an award of S$23.58, and a framework agreement for media buying has S$39. These look like unit prices or rates.
 
 The dataset has no column that says which amounts are rates. They are more common when a tender is awarded by items (31.3% under S$90,000) than when it is awarded to suppliers as a whole (13.6%). Rates above S$90,000 in total cannot be spotted this way, so any spending figure from this data is an estimate.
 
