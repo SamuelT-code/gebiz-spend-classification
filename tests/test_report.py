@@ -69,3 +69,12 @@ def test_verify_names_the_value_that_differs():
     other["queue"]["accuracy"] = 0.95
     other["models"]["emb"]["low"] += 1e-12  # rounding noise is fine
     assert verify.differences(RESULTS, other) == ["queue.accuracy: 0.9091 became 0.95"]
+
+
+def test_verify_stops_when_a_saved_result_does_not_reproduce(tmp_path, capsys):
+    saved = tmp_path / "results.json"
+    saved.write_text('{"accuracy": 0.9}')
+    verify.check(saved, {"accuracy": 0.9})
+    assert "reproduces" in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="accuracy: 0.9 became 0.8"):
+        verify.check(saved, {"accuracy": 0.8})

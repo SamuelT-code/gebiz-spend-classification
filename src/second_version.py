@@ -10,21 +10,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from choose import FROZEN, confidence, cv_scores, markdown, pick_main, pick_threshold, sha256
+from choose import FROZEN, confidence, cv_scores, markdown, pick_main, pick_setting, pick_threshold, sha256
 from classifier import dir_sha256
-from dataset import load, read_labels
+from dataset import folds, later_tenders, load, read_labels
 from metrics import accuracy, bootstrap, interval, macro_f1, paired_gain
 from open_test import log_opening, read_frozen, test_rows
-from predictions import PREDS
+from predictions import PREDS, final_train, rows
+from student import EPOCHS
+from teacher import OUT, merged
 
-SECOND = Path("reports/second")
-CHOICE, RESULTS = SECOND / "frozen.json", SECOND / "results.json"
+CHOICE, RESULTS = OUT / "frozen.json", OUT / "results.json"
 YEARS = ["2022", "2023", "2024"]
 ONE_SIDED_80 = 0.8416
-
-
-def read(name):
-    return pd.concat([pd.read_csv(f, dtype={"fold": str}) for f in sorted(SECOND.glob(f"{name}_*.csv"))], ignore_index=True)
 
 
 def average(a, b):
@@ -36,24 +33,45 @@ def average(a, b):
     return out
 
 
-def versions(first):
-    p, student = pd.read_csv(PREDS / f"{first}.csv", dtype={"fold": str}), read("student")
-    return {first: p, "student": student, "both": average(student, p), "llm": read("llm")}
+def read_answers(classes, *jobs):
+    return merged(pd.concat([pd.read_csv(OUT / f"answers_{j}.csv", index_col="tender_no") for j in jobs]), classes)
+
+
+def llm(d, later):
+    """The LLM's answers, laid out like the predictions of the other models."""
+    classes = sorted(final_train(d).label.unique())
+    last = read_answers(classes, "final", "rest1", "rest2")
+    parts = [(year, val, read_answers(classes, year)) for year, _, val in folds(d)]
+    parts += [("test", d[d.split == "test"], last), ("later", later, last)]
+    return pd.concat([rows(t, fold, p.loc[t.tender_no]) for fold, t, p in parts], ignore_index=True)
+
+
+def versions(d, first):
+    """Every candidate, simplest first."""
+    files = {first: PREDS / f"{first}.csv", **{f"student_{e}": OUT / f"student_{e}.csv" for e in EPOCHS}}
+    preds = {n: pd.read_csv(f, dtype={"fold": str}) for n, f in files.items()}
+    student = pick_setting(cv_scores(d, preds, macro_f1), "student")
+    return {**preds, "both": average(preds[student], preds[first]), "llm": llm(d, later_tenders())}
 
 
 def choose():
     d, first = load(), json.loads(FROZEN.read_text())["main"]
-    preds = versions(first)
+    preds = versions(d, first)
     f1, acc = cv_scores(d, preds, macro_f1), cv_scores(d, preds, accuracy)
-    main = pick_main(f1, [first, "student", "both"])
+    candidates = [first, pick_setting(f1, "student"), "both"]
+    small, main = pick_main(f1, candidates), pick_main(f1, [*candidates, "llm"])
+    if not (Path("models") / small).is_dir():
+        raise SystemExit(f"Not frozen, models/{small} is missing.")
     limits = {n: pick_threshold(d, p, YEARS, z=ONE_SIDED_80) for n, p in preds.items()}
     lines = [f"- {n}: threshold {t['threshold']:.2f}, {t['coverage']:.0%} automatic, {t['accuracy']:.1%} of those right"
              + ("" if t["reached"] else ", target not reached") for n, t in limits.items()]
-    (SECOND / "cv.md").write_text("# Cross-validation of the second version\n\nMacro-F1 per validation year. No newer tender is used here.\n\n"
-                                  + markdown(f1, acc) + "\n\nAll three years together:\n\n" + "\n".join(lines) + f"\n\nChosen: {main}.\n")
-    print((SECOND / "cv.md").read_text())
-    files = [PREDS / f"{first}.csv", *sorted(SECOND.glob("student_*.csv")), *sorted(SECOND.glob("llm_*.csv"))]
-    CHOICE.write_text(json.dumps({"first": first, "main": main, "threshold": limits[main], "model_sha256": dir_sha256("models/student"),
+    (OUT / "cv.md").write_text("# Cross-validation of the second version\n\nMacro-F1 per validation year. No newer tender is used here.\n\n"
+                               + markdown(f1, acc) + "\n\nAll three years together:\n\n" + "\n".join(lines)
+                               + f"\n\nChosen: {main}. Small model for the app: {small}.\n")
+    print((OUT / "cv.md").read_text())
+    files = [PREDS / f"{first}.csv", OUT / f"{small}.csv", *sorted(OUT.glob("answers_*.csv"))]
+    CHOICE.write_text(json.dumps({"first": first, "small": small, "main": main, "thresholds": {n: limits[n] for n in (small, main)},
+                                  "model_sha256": dir_sha256(Path("models") / small),
                                   "sha256": {str(f): sha256(f) for f in files}}, indent=2) + "\n")
     print(f"Froze {len(files)} files in {CHOICE}. Commit them before scoring.")
 
@@ -71,7 +89,7 @@ def stands_for(sure, tender_no):
 
 
 def weighted_share(hits, among, w):
-    return float((w * hits * among).sum() / (w * among).sum())
+    return float((w * hits * among).sum() / (w * among).sum()) if among.any() else float("nan")
 
 
 def draws(strata, n=1000, seed=42):
@@ -80,28 +98,36 @@ def draws(strata, n=1000, seed=42):
 
 
 def score(d, audit, preds, choice, frozen):
-    first, main = choice["first"], choice["main"]
+    """The first version, the small model and the chosen one, all on the same labelled tenders."""
+    first, small, main = (choice[k] for k in ("first", "small", "main"))
+    limits = {first: frozen["threshold"]["threshold"], small: choice["thresholds"][small]["threshold"], main: choice["thresholds"][main]["threshold"]}
     newer = newer_tenders(d, audit, frozen["merged_into_misc"])
-    since = {n: preds[n][preds[n].fold.isin(["test", "later"])].set_index("tender_no") for n in (first, main)}
-    sure = confidence(since[first]) >= frozen["threshold"]["threshold"]
+    since = {n: preds[n][preds[n].fold.isin(["test", "later"])].set_index("tender_no") for n in limits}
+    conf, checked = {n: confidence(p) for n, p in since.items()}, {n: p.loc[newer.tender_no] for n, p in since.items()}
+    right = {n: (m.pred.to_numpy() == newer.label.to_numpy()).astype(float) for n, m in checked.items()}
+    sure = conf[first] >= limits[first]
     w, strata = stands_for(sure, newer.tender_no).to_numpy(), newer.tender_no.map(sure).to_numpy()
     samples, everything = draws(strata), np.ones(len(newer))
+
+    def at(n, limit):
+        auto = (confidence(checked[n]) >= limit).to_numpy()
+        return auto, {"threshold": limit, "coverage": float((conf[n] >= limit).mean()), "n_checked": int(auto.sum()),
+                      "accuracy": weighted_share(right[n], auto, w)}
 
     def estimate(hits, among):
         return {"accuracy": weighted_share(hits, among, w), "interval": interval([weighted_share(hits[i], among[i], w[i]) for i in samples])}
 
-    out, right = {"n_newer": len(sure), "n_labelled": len(newer), "queue": {}, "all": {}, "audit_right": {}, "test": {}}, {}
-    for n, limit in ((first, frozen["threshold"]["threshold"]), (main, choice["threshold"]["threshold"])):
-        m = since[n].loc[newer.tender_no]
-        auto, right[n] = (confidence(m) >= limit).to_numpy(), (m.pred.to_numpy() == newer.label.to_numpy()).astype(float)
-        out["queue"][n] = {"threshold": limit, "coverage": float((confidence(since[n]) >= limit).mean()), "n_checked": int(auto.sum()),
-                           "n_right": int(right[n][auto].sum()), **estimate(right[n], auto)}
+    out = {"n_newer": len(sure), "n_labelled": len(newer), "queue": {}, "all": {}, "gain": {}, "audit_right": {}, "curve": {}, "test": {}}
+    for n, limit in limits.items():
+        auto, point = at(n, limit)
+        out["queue"][n] = {**point, "n_right": int(right[n][auto].sum()), **estimate(right[n], auto)}
         out["all"][n] = estimate(right[n], everything)
         out["audit_right"][n] = int(right[n][-len(audit):].sum())
-    better = right[main] - right[first]
-    out["all"]["gain"] = estimate(better, everything)
+        out["curve"][n] = [at(n, i / 100)[1] for i in range(100)]
+        if n != first:
+            out["gain"][n] = estimate(right[n] - right[first], everything)
 
-    clear = {n: m[m.label != "unclear"] for n, m in ((n, test_rows(d, preds[n], n)) for n in dict.fromkeys([first, main, "llm"]))}
+    clear = {n: m[m.label != "unclear"] for n, m in ((n, test_rows(d, preds[n], n)) for n in limits)}
     for n, m in clear.items():
         low, high = bootstrap(macro_f1, m.label, m.pred)
         out["test"][n] = {"macro_f1": macro_f1(m.label, m.pred), "low": low, "high": high, "accuracy": accuracy(m.label, m.pred)}
@@ -110,8 +136,8 @@ def score(d, audit, preds, choice, frozen):
 
 
 def recompute():
-    choice, frozen = read_frozen(CHOICE), read_frozen()
-    return score(load(), read_labels("data/labels/audit.csv"), versions(choice["first"]), choice, frozen)
+    choice, frozen, d = read_frozen(CHOICE), read_frozen(), load()
+    return score(d, read_labels("data/labels/audit.csv"), versions(d, choice["first"]), choice, frozen)
 
 
 if __name__ == "__main__":
@@ -120,4 +146,4 @@ if __name__ == "__main__":
     else:
         log_opening("second version, scored once after it was frozen")
         RESULTS.write_text(json.dumps(recompute(), indent=2) + "\n")
-        print(RESULTS.read_text())
+        print(json.dumps({k: v for k, v in json.loads(RESULTS.read_text()).items() if k != "curve"}, indent=2))

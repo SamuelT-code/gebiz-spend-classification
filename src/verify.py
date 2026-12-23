@@ -1,7 +1,8 @@
-"""Recompute the test results from the frozen predictions and compare. Does not touch the opening log."""
+"""Recompute the results of both versions from the frozen predictions and compare. Does not touch the opening log."""
 import json
 import math
 
+import second_version
 from dataset import load
 from open_test import RESULTS, read_frozen, read_preds, score
 
@@ -16,9 +17,15 @@ def differences(want, got, path=""):
     return [] if same else [f"{path}: {want} became {got}"]
 
 
+def check(path, got):
+    bad = differences(json.loads(path.read_text()), json.loads(json.dumps(got)))
+    if bad:
+        raise SystemExit(f"{path} does not reproduce:\n" + "\n".join(bad[:10]))
+    print(f"{path} reproduces from the frozen predictions.")
+
+
 if __name__ == "__main__":
     frozen = read_frozen()
-    bad = differences(json.loads(RESULTS.read_text()), json.loads(json.dumps(score(load(), read_preds(frozen), frozen))))
-    if bad:
-        raise SystemExit("The results do not reproduce:\n" + "\n".join(bad[:10]))
-    print(f"{RESULTS} reproduces from the frozen predictions.")
+    check(RESULTS, score(load(), read_preds(frozen), frozen))
+    if second_version.RESULTS.exists():
+        check(second_version.RESULTS, second_version.recompute())

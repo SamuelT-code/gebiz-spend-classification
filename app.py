@@ -1,4 +1,5 @@
 """Sort tenders into automatic answers and a review queue. Run with: make app"""
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -15,12 +16,13 @@ from review_queue import read_upload, triage  # noqa: E402
 
 st.set_page_config(page_title="GeBIZ tender categories", layout="wide")
 
-NEEDED = ["reports/frozen.json", "reports/test_results.json", "app_data/summary.parquet"]
+NEEDED = ["reports/second/frozen.json", "reports/second/results.json", "app_data/summary.parquet"]
 missing = [f for f in NEEDED if not (ROOT / f).exists()]
 if not missing:
-    # a SetFit model is too large for GitHub, so a fresh clone does not have it
-    model_dir = f"models/{json.loads((ROOT / NEEDED[0]).read_text())['main']}"
+    # the model is too large for GitHub, so a fresh clone does not have it
+    model_dir = f"models/{json.loads((ROOT / NEEDED[0]).read_text())['small']}"
     missing = [] if (ROOT / model_dir).is_dir() else [model_dir]
+    missing += [f"the {p} package" for p in ("torch", "transformers") if importlib.util.find_spec(p) is None]
 if missing:
     st.title("GeBIZ tender categories")
     st.info(f"The model is not ready yet. Missing: {', '.join(missing)}")
@@ -29,19 +31,20 @@ if missing:
 
 @st.cache_data
 def load():
-    frozen, results = (json.loads((ROOT / f).read_text()) for f in NEEDED[:2])
+    choice, results = (json.loads((ROOT / f).read_text()) for f in NEEDED[:2])
     headings = pd.read_csv(ROOT / "docs/categories.csv").set_index("category").gebiz_heading
-    return frozen, results, headings, pd.read_parquet(ROOT / NEEDED[2])
+    return choice, results, headings, pd.read_parquet(ROOT / NEEDED[2])
 
 
 @st.cache_resource(show_spinner="Loading the model...")
 def model():
-    return load_model(frozen["main"], frozen["model_sha256"], ROOT / "models")
+    return load_model(SMALL, choice["model_sha256"], ROOT / "models")
 
 
-frozen, results, headings, summary = load()
+choice, results, headings, summary = load()
 primary = st.get_option("theme.primaryColor") or "#1f4bff"
-START = frozen["threshold"]["threshold"]
+SMALL = choice["small"]
+START = choice["thresholds"][SMALL]["threshold"]
 
 
 def review():
@@ -62,15 +65,16 @@ def review():
     with right:
         t = st.slider("How sure must the model be?", 0.0, 0.99, START, 0.01,
                       help="A tender is automatic when the model's highest probability reaches this value.")
-        point = results["curve"][round(100 * t)]
-        if point["n_auto"]:
-            st.markdown(f"On {results['n_test']} test tenders, this setting answered **{point['coverage']:.0%}** automatically "
-                        f"and **{point['accuracy']:.0%}** of those answers agreed with the label.")
+        point, q = results["curve"][SMALL][round(100 * t)], results["queue"][SMALL]
+        if point["n_checked"]:
+            st.markdown(f"Of the {results['n_newer']:,} tenders awarded after the ones it learned from, the model sorts **{point['coverage']:.0%}** "
+                        f"automatically at this setting, and about **{point['accuracy']:.0%}** of those answers are right.")
         else:
-            st.markdown("No test tender reached this setting.")
-        low, high = results["queue"]["accuracy_interval"]
-        st.caption(f"{START:.2f} was chosen before the test. Its 95% interval for accuracy is {low:.0%} to {high:.0%}."
-                   + ("" if frozen["threshold"]["reached"] else " It did not reach the 90% target in cross-validation."))
+            st.markdown("No labelled tender reaches this setting.")
+        low, high = q["interval"]
+        st.caption(f"Estimated from {results['n_labelled']} labelled tenders. {START:.2f} was chosen before they were scored, "
+                   f"and there the 95% interval is {low:.0%} to {high:.0%}."
+                   + ("" if choice["thresholds"][SMALL]["reached"] else " It did not reach the 90% target in cross-validation."))
 
     out = triage(d, column, model(), t)
     out["category"] = out.category.map(headings).fillna("")
@@ -127,7 +131,8 @@ def overview():
         st.dataframe(g, hide_index=True, column_order=["category", "tenders", "unsure", "value_sgd"], column_config={
             "category": "Category", "tenders": "Tenders", "unsure": "Needs checking",
             "value_sgd": st.column_config.NumberColumn("Estimated value (S$)", format="localized")})
-    st.caption("Value only counts tenders of S$90,000 or more, because many smaller totals are unit prices. Treat it as an estimate.")
+    st.caption("These categories come from the larger LLM. The review page uses a small model that runs on a normal computer. "
+               "Value only counts tenders of S$90,000 or more, because many smaller totals are unit prices. Treat it as an estimate.")
 
 
 st.navigation([st.Page(review, title="Review queue", default=True), st.Page(overview, title="Overview")], position="top").run()

@@ -2,8 +2,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import second_version
+from classify import assign
 from metrics import choose_threshold
-from second_version import average, stands_for, weighted_share
+from second_version import average, score, stands_for, weighted_share
 from student import lessons, targets
 from teacher import merged, question, questions, rounds, shared_prompt
 
@@ -113,6 +115,56 @@ def test_labelled_tenders_stand_for_their_share_of_all_tenders():
     assert w.tolist() == [2, 2, 2, 2, 1, 1]
     # d is wrong and counts double, j is not automatic
     assert weighted_share(np.array([1, 1, 1, 0, 1, 0]), np.array([1, 1, 1, 1, 1, 0]), w.to_numpy()) == pytest.approx(7 / 9)
+
+
+def test_llm_answers_are_laid_out_like_the_other_models(d, rest, tmp_path, monkeypatch):
+    monkeypatch.setattr(second_version, "OUT", tmp_path)
+    jobs = {"2022": ["L2", "U0"], "2023": ["L3"], "final": ["L4", "U11"], "rest1": ["U9"], "rest2": ["U10"]}
+    for job, tender_no in jobs.items():
+        pd.DataFrame({"tender_no": tender_no, "services": 0.9, "workshop": 0.1}).to_csv(tmp_path / f"answers_{job}.csv", index=False)
+    d.loc[0, "label"] = "misc"
+    p = second_version.llm(d, rest[-3:])
+    assert dict(zip(p.tender_no, p.fold)) == {"L2": "2022", "L3": "2023", "L4": "test", "U9": "later", "U10": "later", "U11": "later"}
+    assert (p.pred == "services").all() and (p.proba_misc == 0.1).all()
+
+
+@pytest.fixture
+def newer():
+    """Ten newer tenders. The first version is sure about six of them, and four of those six have a label."""
+    names = ["T1", "T2", "A1", "A2", "U1", "U2", "T3", "T4", "U3", "U4"]
+
+    def preds(right, sure):
+        proba = [0.9 if n in sure else 0.6 for n in names]
+        return pd.DataFrame({"tender_no": names, "fold": ["test" if n[0] == "T" else "later" for n in names],
+                             "pred": ["x" if n in right else "y" for n in names], "proba_x": proba, "proba_y": [1 - p for p in proba]})
+
+    d = pd.DataFrame({"tender_no": ["T1", "T2", "T3", "T4"], "label": "x", "split": "test"})
+    audit = pd.DataFrame({"tender_no": ["A1", "A2"], "category": "x"})
+    return d, audit, {"first": preds({"T1", "A1"}, set(names[:6])), "small": preds({"T1", "T2", "A1", "A2"}, {"T1", "A1"}),
+                      "main": preds({"T1", "A1", "A2", "T3"}, set(names) - {"T4", "U4"})}
+
+
+def test_score_weighs_every_labelled_tender_and_reports_all_three(newer):
+    choice = {"first": "first", "small": "small", "main": "main", "thresholds": {"small": {"threshold": 0.8}, "main": {"threshold": 0.8}}}
+    out = score(*newer, choice, {"merged_into_misc": [], "threshold": {"threshold": 0.8}})
+    assert (out["n_newer"], out["n_labelled"]) == (10, 6)
+    # a labelled tender counts for 1.5 when the first version was sure of it and for 2 when it was not
+    main = out["queue"]["main"]
+    assert (main["coverage"], main["n_checked"], main["n_right"]) == (0.8, 5, 4)
+    assert main["accuracy"] == pytest.approx((3 * 1.5 + 2) / (4 * 1.5 + 2))
+    assert out["queue"]["first"]["accuracy"] == pytest.approx(0.5) and out["queue"]["small"]["accuracy"] == 1
+    assert out["all"]["main"]["accuracy"] == pytest.approx(6.5 / 10)
+    assert out["gain"]["main"]["accuracy"] == pytest.approx(3.5 / 10)
+    assert out["audit_right"] == {"first": 1, "small": 2, "main": 2}
+    assert [c["threshold"] for c in out["curve"]["main"]][:2] == [0, 0.01]
+    assert out["curve"]["main"][80] == {"threshold": 0.8, "coverage": 0.8, "n_checked": 5, "accuracy": main["accuracy"]}
+
+
+def test_a_tender_keeps_its_label_and_an_unclear_one_goes_to_review():
+    proba = pd.DataFrame({"a": [0.9, 0.9, 0.5], "misc": [0.1, 0.1, 0.5]}, index=["T2", "T3", "T4"])
+    out = assign(proba, pd.Series({"T1": "misc", "T2": "unclear"}), threshold=0.8).set_index("tender_no")
+    assert out.source.to_dict() == {"T1": "label", "T2": "review", "T3": "automatic", "T4": "review"}
+    assert out.category.to_dict() == {"T1": "misc", "T2": "a", "T3": "a", "T4": "a"}
 
 
 def test_shared_prompt_is_read_once_and_changes_nothing():

@@ -9,7 +9,6 @@ import pytest
 import run_sql
 from baseline import tfidf
 from classifier import dir_sha256, load_model
-from classify import assign, check_same
 
 
 def test_folder_hash_sees_one_changed_byte(tmp_path):
@@ -30,21 +29,6 @@ def test_load_model_rejects_a_different_file(tmp_path):
     assert predict(["road works"]).idxmax(axis=1).tolist() == ["construction"]
     with pytest.raises(SystemExit, match="checksum"):
         load_model("tfidf_plain", "0" * 64, tmp_path)
-
-
-def test_source_of_each_category():
-    proba = pd.DataFrame({"a": [0.9, 0.9, 0.9, 0.5], "misc": [0.1, 0.1, 0.1, 0.5]})
-    labels = pd.Series({"T1": "misc", "T2": "unclear"})
-    out = assign(["T1", "T2", "T3", "T4"], proba, labels, threshold=0.8)
-    assert out.source.tolist() == ["label", "review", "automatic", "review"]
-    assert out.category.tolist() == ["misc", "a", "a", "a"]
-
-
-def test_predictions_must_match_the_frozen_file():
-    out = pd.DataFrame({"tender_no": ["T1", "T2"], "pred": ["a", "b"]})
-    check_same(out, pd.DataFrame({"tender_no": ["T1"], "pred": ["a"]}))
-    with pytest.raises(SystemExit, match="1 "):
-        check_same(out, pd.DataFrame({"tender_no": ["T1"], "pred": ["b"]}))
 
 
 def test_summary_counts_tenders_and_only_sums_plausible_values(tmp_path, monkeypatch):
