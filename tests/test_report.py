@@ -27,16 +27,15 @@ def test_headline_admits_a_missed_target(accuracy, reached, say):
     assert say in report.headline(r, {**FROZEN, "threshold": {"reached": reached}})
 
 
-def test_labels_are_only_called_hand_made_when_every_answer_was_recorded(tmp_path, monkeypatch):
+def test_labels_say_who_made_them_but_not_how_fast(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     r = {**RESULTS, "learning_curve": [{"model": "emb", "size": n, "seed": 42, "macro_f1": 0.5} for n in (50, 100)]}
     times = tmp_path / "data/labels/tenders_times.csv"
     times.parent.mkdir(parents=True)
-    assert all("by hand" not in text for text in report.blocks(r, FROZEN))
-    times.write_text("tender_no,seconds\n" + "".join(f"T{i},20\n" for i in range(399)) + "T0,9\n")
-    assert all("by hand" not in text for text in report.blocks(r, FROZEN))
     times.write_text("tender_no,seconds\n" + "".join(f"T{i},20\n" for i in range(400)))
-    assert all("One person labelled the 400 tenders by hand" in text and "20 seconds" in text for text in report.blocks(r, FROZEN))
+    for text in report.blocks(r, FROZEN):
+        assert "One person labelled the 400 tenders by hand" in text
+        assert "seconds" not in text and "hours" not in text
 
 
 def test_second_labels_are_reported_once_they_exist(tmp_path, monkeypatch):

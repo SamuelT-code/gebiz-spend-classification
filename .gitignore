@@ -14,6 +14,7 @@ data/processed/
 data/kaggle/
 data/drafts/
 data/lokal/
+data/labels/*_times.csv
 models/setfit*
 models/tmp
 reports/verify.log

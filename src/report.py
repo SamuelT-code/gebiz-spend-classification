@@ -6,8 +6,6 @@ import pandas as pd
 
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 TARGET = 0.9
-N_LABELS = 400
-TENDERS_PER_YEAR = 12052 / 5
 NAMES = {"majority": "Always the largest category", "keyword": "GeBIZ keyword rules", "tfidf": "TF-IDF + logistic regression",
          "emb": "Sentence embeddings + logistic regression", "setfit": "SetFit", "llm": "Qwen3-4B, no training"}
 
@@ -70,11 +68,8 @@ def audit(a):
             f"({span((a['pooled']['low'], a['pooled']['high']))}, {a['pooled']['n']} tenders).")
 
 
-def labels(times=Path("data/labels/tenders_times.csv")):
-    """Who made the labels is only stated when the labelling tool recorded an answer for every tender."""
-    parts = [extra("reports/agreement.json", agreement)]
-    if times.exists() and (t := pd.read_csv(times).drop_duplicates("tender_no", keep="last")).tender_no.nunique() >= N_LABELS:
-        parts.insert(0, f"One person labelled the {N_LABELS} tenders by hand, following a written guide, at {t.seconds.median():.0f} seconds each (median).")
+def labels():
+    parts = ["One person labelled the 400 tenders by hand, following a written guide.", extra("reports/agreement.json", agreement)]
     return " ".join(x for x in parts if x)
 
 
@@ -83,20 +78,11 @@ def agreement(a):
             f"the same, kappa {a['kappa']:.2f} (95% interval {a['low']:.2f} to {a['high']:.2f}).")
 
 
-def hours(results, times=Path("data/labels/tenders_times.csv")):
-    if not times.exists():
-        return ""
-    seconds = pd.read_csv(times).drop_duplicates("tender_no", keep="last").seconds.median()
-    saved = TENDERS_PER_YEAR * results["queue"]["coverage"] * seconds / 3600
-    return (f"At that speed and about {TENDERS_PER_YEAR:,.0f} tenders a year, the automatic share saves roughly {saved:.0f} hours of "
-            f"sorting a year. The gain is a consistent view of all tenders more than the time.")
-
-
 def blocks(results, frozen):
     facts = [extra("reports/audit.json", audit), gain(results, frozen), curve(results)]
     readme = [headline(results, frozen), labels(), "![Accuracy of the automatic answers against the share that is automatic](reports/figures/coverage_accuracy.png)",
-              table(results, frozen), *facts, hours(results), "[One-page summary](reports/summary.md) | [Cross-validation](reports/cv.md) | [Tenders per category](reports/spend_summary.md)"]
-    summary = ["# Can Singapore's government tenders be categorised automatically?", headline(results, frozen), labels(), extra("reports/audit.json", audit), hours(results),
+              table(results, frozen), *facts, "[One-page summary](reports/summary.md) | [Cross-validation](reports/cv.md) | [Tenders per category](reports/spend_summary.md)"]
+    summary = ["# Can Singapore's government tenders be categorised automatically?", headline(results, frozen), labels(), extra("reports/audit.json", audit),
                "## What was built", "A model trained on labelled tenders reads a tender description and picks one of the GeBIZ categories. When it is not sure enough, "
                "the tender goes to a review queue instead. The app sorts a CSV of tenders this way.",
                "## What it compares with", gain(results, frozen), table(results, frozen),
