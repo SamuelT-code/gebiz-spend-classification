@@ -1,0 +1,23 @@
+{
+  "first": "setfit_mpnet_10",
+  "main": "student",
+  "threshold": {
+    "threshold": 0.54,
+    "reached": true,
+    "coverage": 0.33181818181818185,
+    "n_auto": 73,
+    "accuracy": 0.9315068493150684
+  },
+  "model_sha256": "77f144360d8a59ac6ab7c3df8b53146a23e12d9ad101c9a013feca4f4db94549",
+  "sha256": {
+    "reports/preds/setfit_mpnet_10.csv": "fd462ee495c2539a01e9857d3b258b00cfefa7ae44d17c67f9fa66cf51ab6576",
+    "reports/second/student_2022.csv": "8b3f6e934be9727cc8f0f6d05a0cbec3fdb915ad1680fe3315a48f283267fded",
+    "reports/second/student_2023.csv": "d58fad298713638a0efbc4d9e8ceb42134b38f5a121ce53e69d5b98744b1c413",
+    "reports/second/student_2024.csv": "06f83a4aef0f0ac64cb4f144797b5a8a3a668fcaa57da7b6deaa69e226a705f2",
+    "reports/second/student_final.csv": "eaf451be38a135b16cdb316599e9225fbca1bc0bc7cda592ac84e831562f3c6d",
+    "reports/second/llm_2022.csv": "2012857c399ef0b92d253cdf1b215522acb899b05f169a93ce909e177798aa06",
+    "reports/second/llm_2023.csv": "be7a0b41a19e9405d8c061a5656e92f13d68b90529b1642cb973596172e236dd",
+    "reports/second/llm_2024.csv": "3d1ab339f574d7c657570e648ad2227ba62fe7b0ccda1f88e790f822cb490ff5",
+    "reports/second/llm_final.csv": "24da083570947fc6f5e27fb11792b1b00068a423cbc4ae28526d9eca324dc8b0"
+  }
+}
