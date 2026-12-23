@@ -26,9 +26,12 @@ def do(job, files):
     if kind == "llm":
         import llm
         return llm.main(pd.read_csv(files / "descriptions.csv", dtype=str), pd.read_csv(files / "categories.csv"))
-    if kind == "second":
+    if kind == "answers":
+        import teacher
+        return teacher.run(name, files)
+    if kind == "student":
         import student
-        return student.run(name, files)
+        return student.run(int(name), files)
     import neural
     d = pd.read_csv(files / "tenders.csv", keep_default_na=False)
     if kind == "train":

@@ -61,3 +61,15 @@ What to keep in mind when reading the result:
 
 - This is the second use of the test tenders, and the second version was designed after seeing how the first one did on them. A new sample would be a stricter check.
 - The guide was finished with the 400 descriptions at hand, so its rules may fit the test tenders a little better than new ones. The audit tenders were drawn after that.
+
+### Changed after cross-validation
+
+Also written on 23 December 2026, when no newer tender had been scored with the second version yet.
+
+By the rules above, the small model won with a mean macro-F1 of 0.696, against 0.648 for the first version. The LLM it learned from reached 0.874. On the 220 validation tenders the LLM was right 193 times, the small model 171 times and the first version 160 times. The LLM was left out of the candidates because it needs a GPU, but one GPU run is enough to sort every tender in the data, so with a gap this wide that is not a good reason. What changes:
+
+- The LLM joins the candidates, last in line and under the same rule.
+- The small model stays, because it runs on a normal computer and the app needs that. Five epochs were too few: its median confidence was about 0.5, while most of the answers it learned from were above 0.99. It is also trained for 10 and 20 epochs, and the number with the best mean macro-F1 is kept, the way the settings of the first version were picked.
+- The first version, the small model and the chosen one are frozen together and scored in the same run, and all three are reported.
+
+The LLM's cross-validation score may flatter it. It reads the guide, and the guide was finished with the validation tenders at hand. The audit tenders were drawn after that, so they are the fairer check.

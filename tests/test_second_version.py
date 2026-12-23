@@ -4,8 +4,8 @@ import pytest
 
 from metrics import choose_threshold
 from second_version import average, stands_for, weighted_share
-from student import merged, targets
-from teacher import question, rounds, shared_prompt
+from student import lessons, targets
+from teacher import merged, question, questions, rounds, shared_prompt
 
 
 def tenders(dates, prefix, **more):
@@ -15,12 +15,25 @@ def tenders(dates, prefix, **more):
 
 
 @pytest.fixture
-def out():
-    d = tenders(["2021-05-01", "2021-06-01", "2022-05-01", "2023-05-01", "2024-05-01"], "L", label="services", category="services",
-                fiscal_year=[2021, 2021, 2022, 2023, 2024], split=["train"] * 4 + ["test"])
-    rest = tenders(["2021-07-01"] * 3 + ["2022-07-01"] * 3 + ["2023-07-01"] * 3 + ["2024-07-01"] * 3, "U")
-    audit = tenders(["2024-08-01"], "A")
-    return {name: parts for name, *parts in rounds(d, rest, audit, pd.Timestamp("2024-04-01"), n=2)}
+def d():
+    return tenders(["2021-05-01", "2021-06-01", "2022-05-01", "2023-05-01", "2024-05-01"], "L", label="services", category="services",
+                   fiscal_year=[2021, 2021, 2022, 2023, 2024], split=["train"] * 4 + ["test"])
+
+
+@pytest.fixture
+def rest():
+    return tenders(["2021-07-01"] * 3 + ["2022-07-01"] * 3 + ["2023-07-01"] * 3 + ["2024-07-01"] * 3, "U")
+
+
+@pytest.fixture
+def parts(d, rest):
+    audit = rest[rest.tender_no == "U11"]
+    return list(rounds(d, rest, audit, pd.Timestamp("2024-04-01"), n=2))
+
+
+@pytest.fixture
+def out(parts):
+    return {name: part for name, *part in parts}
 
 
 def test_every_round_learns_only_from_earlier_tenders(out):
@@ -36,7 +49,26 @@ def test_every_round_gets_the_same_number_of_unlabelled_tenders(out):
 
 def test_the_last_round_answers_the_test_and_the_audit(out):
     assert out["2022"][2].tender_no.tolist() == ["L2"]
-    assert out["final"][2].tender_no.tolist() == ["L4", "A0"]
+    assert out["final"][2].tender_no.tolist() == ["L4", "U11"]
+
+
+def test_the_last_prompt_is_used_for_every_tender_that_is_not_in_it(d, rest, parts):
+    q = questions(parts, pd.concat([d, rest]))
+    last = q[q["round"] == "final"]
+    assert sorted(last.tender_no) == sorted({*d.tender_no, *rest.tender_no} - {"L0", "L1", "L2", "L3"})
+    assert q.job.unique().tolist() == ["2022", "2023", "final", "rest1", "rest2"]
+    assert abs((last.job == "rest1").sum() - (last.job == "rest2").sum()) <= 1
+
+
+def test_the_small_model_is_never_shown_the_answer_to_a_tender_it_predicts(d, rest, parts):
+    answers = {name: pd.DataFrame({"services": 0.7, "misc": 0.3}, index=rest.tender_no) for name, *_ in parts}
+    newer = pd.concat([d[d.split == "test"].assign(fold="test"), rest[-3:].assign(fold="later")])
+    t = lessons(parts, newer, answers)
+    learn, ask = t[t.fold == "train"], t[t.fold != "train"]
+    assert learn.groupby("round").size().to_dict() == {"2022": 4, "2023": 5, "final": 6}
+    assert learn.services.isin([1, 0.7]).all()
+    assert ask.tender_no.tolist() == ["L2", "L3", "L4", "U9", "U10", "U11"] and (ask.services == 0).all()
+    assert "label" not in t and not set(learn[learn["round"] == "final"].tender_no) & set(newer.tender_no)
 
 
 def test_prompt_has_the_guide_and_the_labels_but_not_the_question(out):
@@ -54,12 +86,10 @@ def test_small_categories_give_their_probability_to_misc():
 
 
 def test_hand_labels_are_certain_and_the_others_as_sure_as_the_llm():
-    labelled = pd.DataFrame({"tender_no": ["a"], "text": ["x"], "label": ["services"]})
-    older = pd.DataFrame({"tender_no": ["b", "c"], "text": ["y", "z"]})
+    labelled = pd.DataFrame({"tender_no": ["a"], "label": ["services"]})
+    older = pd.DataFrame({"tender_no": ["b", "c"]})
     proba = pd.DataFrame({"misc": [0.9, 0.2], "services": [0.1, 0.8]}, index=["c", "b"])
-    texts, y = targets(labelled, older, proba, ["misc", "services"])
-    assert texts == ["x", "y", "z"]
-    assert y.tolist() == [[0, 1], [0.2, 0.8], [0.9, 0.1]]
+    assert targets(labelled, older, proba).tolist() == [[0, 1], [0.2, 0.8], [0.9, 0.1]]
 
 
 def test_threshold_with_a_margin_is_stricter():

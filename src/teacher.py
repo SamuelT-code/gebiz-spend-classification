@@ -3,6 +3,7 @@
 src/kaggle_export.py writes the prompts and src/kaggle_run.py runs it on a GPU. Needs requirements-models.txt.
 """
 import functools
+from pathlib import Path
 
 import pandas as pd
 
@@ -11,6 +12,7 @@ from predictions import final_train
 
 MODEL, REVISION = "Qwen/Qwen3-14B", "40c069824f4251a91eefaf281ebe4c544efd3e18"
 OLDER = 2000
+OUT = Path("reports/second")
 MARK = "<<question>>"
 
 
@@ -41,6 +43,15 @@ def shared_prompt(guide, categories, labelled):
 
 def question(t):
     return f"Sort this tender the same way:\n{line(t)}\n\nAnswer with one category name from the list and nothing else."
+
+
+def questions(parts, everything):
+    """What the LLM is asked, by job. The last prompt also gets every tender that is left, split over two GPUs."""
+    out = [pd.concat([older, ask]).assign(round=name, job=name) for name, _, older, ask in parts]
+    name, labelled, *_ = parts[-1]
+    left = everything[~everything.tender_no.isin([*labelled.tender_no, *out[-1].tender_no])]
+    q = pd.concat(out + [left[i::2].assign(round=name, job=f"rest{i + 1}") for i in range(2)])
+    return q.assign(question=[question(t) for t in q.itertuples()])[["job", "round", "tender_no", "question"]]
 
 
 @functools.lru_cache
@@ -85,3 +96,16 @@ def answer(questions, shared, names):
     if proba.isna().any().any():
         raise ValueError("The LLM gave no valid probabilities for some tenders.")
     return proba
+
+
+def merged(proba, classes):
+    """Small categories were folded into misc, so their probability goes there too."""
+    return proba.T.groupby(lambda c: c if c in classes else "misc").sum().T[classes]
+
+
+def run(job, files):
+    q = pd.read_csv(files / "questions.csv", dtype=str, keep_default_na=False)
+    q = q[q.job == job]
+    prompt = (files / f"prompt_{q['round'].iloc[0]}.txt").read_text()
+    OUT.mkdir(parents=True, exist_ok=True)
+    answer(q, prompt, pd.read_csv(files / "categories.csv").category.tolist()).to_csv(OUT / f"answers_{job}.csv", float_format="%.6f")

@@ -3,31 +3,33 @@
 Runs on a GPU through src/kaggle_run.py. Needs requirements-models.txt.
 """
 import math
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-import teacher
-from dataset import folds
-from predictions import final_train, rows
+from predictions import rows
+from teacher import OUT, merged
 
-OUT = Path("reports/second")
-EPOCHS, BATCH, RATE = 5, 32, 2e-5
+EPOCHS, BATCH, RATE = [5, 10, 20], 32, 2e-5
 
 
-def merged(proba, classes):
-    """Small categories were folded into misc, so their probability goes there too."""
-    return proba.T.groupby(lambda c: c if c in classes else "misc").sum().T[classes]
-
-
-def targets(labelled, older, proba, classes):
+def targets(labelled, older, proba):
     """Hand labels count as certain, the other tenders keep the LLM's probabilities."""
-    hand = pd.get_dummies(labelled.label).reindex(columns=classes, fill_value=0)
-    return [*labelled.text, *older.text], np.vstack([hand, proba.loc[older.tender_no]]).astype(float)
+    hand = pd.get_dummies(labelled.label).reindex(columns=proba.columns, fill_value=0)
+    return np.vstack([hand, proba.loc[older.tender_no]]).astype(float)
 
 
-def fit(texts, y, classes):
+def lessons(parts, newer, answers):
+    """What the small model learns from and what it predicts, per round. Rows to predict carry no target."""
+    classes, out = sorted(parts[-1][1].label.unique()), []
+    for name, labelled, older, ask in parts:
+        y = targets(labelled, older, merged(answers[name], classes))
+        learn = pd.concat([labelled, older], ignore_index=True).assign(fold="train", **dict(zip(classes, y.T)))
+        out += [t.assign(round=name) for t in (learn, newer if name == "final" else ask.assign(fold=name))]
+    return pd.concat(out)[["round", "fold", "tender_no", "text", *classes]].fillna(dict.fromkeys(classes, 0))
+
+
+def fit(texts, y, classes, epochs):
     import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
     from neural import ENCODERS
@@ -39,10 +41,10 @@ def fit(texts, y, classes):
         name, revision=revision, num_labels=len(classes), id2label=dict(enumerate(classes)),
         label2id={c: i for i, c in enumerate(classes)}).to(device).train()
     y = torch.tensor(y, dtype=torch.float32, device=device)
-    steps = EPOCHS * math.ceil(len(texts) / BATCH)
+    steps = epochs * math.ceil(len(texts) / BATCH)
     optimizer = torch.optim.AdamW(model.parameters(), lr=RATE, weight_decay=0.01)
     schedule = get_linear_schedule_with_warmup(optimizer, steps // 10, steps)
-    for _ in range(EPOCHS):
+    for _ in range(epochs):
         for i in torch.randperm(len(texts)).split(BATCH):
             x = tok([texts[j] for j in i], padding=True, truncation=True, max_length=128, return_tensors="pt").to(device)
             torch.nn.functional.cross_entropy(model(**x).logits, y[i.to(device)]).backward()
@@ -63,31 +65,15 @@ def predict(model, tok, texts, batch=64):
     return pd.DataFrame(np.concatenate(out), columns=[model.config.id2label[i] for i in range(model.config.num_labels)])
 
 
-def run(name, files):
-    d = pd.read_csv(files / "tenders.csv", keep_default_na=False)
-    classes = sorted(set(d.label) - {"", "unclear"})
-    q = pd.read_csv(files / "questions.csv", dtype=str, keep_default_na=False)
-    q = q[q["round"] == name]
-    answers = teacher.answer(q, (files / f"prompt_{name}.txt").read_text(), pd.read_csv(files / "categories.csv").category.tolist())
+def run(epochs, files):
+    t = pd.read_csv(files / "lessons.csv", dtype={"round": str, "fold": str}, keep_default_na=False)
+    classes, out = list(t.columns[4:]), []
+    # "final" sorts after the years, so the model that is kept has learned from everything
+    for _, g in t.groupby("round"):
+        learn, ask = g[g.fold == "train"], g[g.fold != "train"]
+        model, tok = fit(learn.text.tolist(), learn[classes].to_numpy(float), classes, epochs)
+        out.append(rows(ask, ask.fold.to_numpy(), predict(model, tok, ask.text.tolist())))
     OUT.mkdir(parents=True, exist_ok=True)
-    answers.to_csv(OUT / f"answers_{name}.csv", float_format="%.6f")
-
-    if name == "final":
-        labelled = final_train(d)
-        ask = {"test": d[d.split == "test"], "later": pd.read_csv(files / "later.csv", keep_default_na=False)}
-    else:
-        labelled, val = next((train, val) for year, train, val in folds(d) if year == name)
-        ask = {name: val}
-    proba = merged(answers, classes)
-    model, tok = fit(*targets(labelled, q[q.kind == "older"], proba, classes), classes)
-    student, llm = [], []
-    for fold, t in ask.items():
-        student.append(rows(t, fold, predict(model, tok, t.text.tolist())))
-        # of the later tenders the LLM only sees the ones in the audit
-        t = t[t.tender_no.isin(proba.index)]
-        llm.append(rows(t, fold, proba.loc[t.tender_no]))
-    pd.concat(student).to_csv(OUT / f"student_{name}.csv", index=False, float_format="%.6f")
-    pd.concat(llm).to_csv(OUT / f"llm_{name}.csv", index=False, float_format="%.6f")
-    if name == "final":
-        model.save_pretrained("models/student")
-        tok.save_pretrained("models/student")
+    pd.concat(out).to_csv(OUT / f"student_{epochs}.csv", index=False, float_format="%.6f")
+    for part in (model, tok):
+        part.save_pretrained(f"models/student_{epochs}")
