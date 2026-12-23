@@ -6,6 +6,7 @@
 import hashlib
 import io
 import json
+import re
 import sys
 import time
 from datetime import datetime
@@ -14,6 +15,8 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
+
+from text_prep import EMAIL
 
 DATASET_ID = "d_acde1106003906a75c3fa052592f2fcb"
 API = f"https://api-open.data.gov.sg/v1/public/api/datasets/{DATASET_ID}"
@@ -52,6 +55,8 @@ def sha256(data):
 
 
 def save(data, csv, source, now):
+    # some descriptions give a staff address, which has no place in a public copy
+    data = re.sub(EMAIL.pattern.encode(), b"***", data)
     df = pd.read_csv(io.BytesIO(data), dtype=str)
     if list(df.columns) != COLUMNS:
         raise SystemExit(f"Unexpected columns: {list(df.columns)}")

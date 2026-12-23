@@ -79,3 +79,12 @@ def test_check_writes_nothing_and_catches_changes(tmp_path):
     csv.write_bytes(CSV + b" ")
     with pytest.raises(SystemExit, match="sha256"):
         dl.check(csv, src)
+
+
+def test_email_addresses_never_reach_the_repo(tmp_path):
+    csv, src = paths(tmp_path)
+    raw = CSV.replace(b"two\nlines", b"Ask jane_tan@example.edu.sg, or see Heartbeat@Bedok")
+    dl.save(raw, csv, src, now="x")
+    assert b"Ask ***, or see Heartbeat@Bedok" in csv.read_bytes()
+    dl.check(csv, src)
+    dl.save(raw, csv, src, now="y")  # the same download again is not a new version

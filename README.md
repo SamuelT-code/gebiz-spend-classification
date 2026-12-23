@@ -1,6 +1,6 @@
 # GeBIZ Spend Classification
 
-How many Singapore government tenders can a model sort into spending categories on its own, and how many still need a person? This project tests that for an analyst who wants at least 90% of the automatic answers to be right. The public data has no category per tender, so 400 tenders are labelled for this project, following a [written guide](docs/labelling_guide.md).
+How many Singapore government tenders can a model sort into spending categories on its own, and how many still need a person? This project tests that for an analyst who wants at least 90% of the automatic answers to be right. The public data has no category per tender, so 400 tenders were labelled for this project, following a [written guide](docs/labelling_guide.md).
 
 ## Results
 
@@ -17,6 +17,8 @@ The test cutoff was committed before the first label, and the [evaluation rules]
 - The dates are day/month/year, which a default parser gets wrong without an error.
 - Award amounts are not always contract values. 15.7% of awarded tenders total less than S$90,000, and some are clearly unit prices, such as S$23.58 for a supply of aggregate.
 - Supplier names are already consistent. Fuzzy matching would have merged AECOM with SECOM.
+
+Seventeen descriptions gave a staff email address. In this copy the addresses are replaced with `***`.
 
 All 13 checks are in [reports/data_quality.md](reports/data_quality.md).
 
