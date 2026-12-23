@@ -10,6 +10,11 @@ def test_clean_drops_codes_and_punctuation():
     assert clean("ITT (FY24/EES/003) Supply of 20MM Aggregate - Batch 89") == "itt ees supply of aggregate batch"
 
 
+def test_clean_drops_email_addresses_but_keeps_places_written_with_an_at_sign():
+    assert clean("Register with email: jane_tan@example.edu.sg by Friday") == "register with email by friday"
+    assert clean("Cleaning at Heartbeat@Bedok") == "cleaning at heartbeat bedok"
+
+
 def tenders(per_year=30):
     rows = [(f"T{fy}{i}", f"Supply of item kind {'x' * (i + 1)}", "A", pd.Timestamp(fy, 4, 1) + pd.Timedelta(days=i), fy)
             for fy in range(2021, 2026) for i in range(per_year)]
