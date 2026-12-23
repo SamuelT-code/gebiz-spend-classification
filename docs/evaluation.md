@@ -40,3 +40,24 @@ Unclear tenders are left out of macro-F1. For the threshold, coverage and accura
 - Models, threshold and test predictions are frozen with checksums and committed. Then the test set is opened once for all models, with 95% intervals from 1,000 bootstrap resamples.
 - About 100 test tenders give a wide interval, roughly 8 points either way if 55 of them are automatic and 90% are right. So after the freeze 150 more tenders are drawn at random (seed 42) from those awarded since the cutoff, outside the 400, that the frozen model decides automatically. They are labelled the same way, without showing the model's answers.
 - Accuracy is reported for the test set, the audit, and both together. Nothing is tuned afterwards.
+
+## Second version
+
+Written on 23 December 2026, after the first version was scored and before anything below was trained. The first version missed the target: 60 of 79 automatic answers were right in the test and 131 of 150 in the audit. Those results stay as they are.
+
+What changes:
+
+- 299 labels are few, and no model has ever read the guide that explains them. An open-weights LLM (Qwen3-14B) now reads the category list, the guide and the labelled tenders of earlier years, and gives every category a probability for 2,000 unlabelled tenders from the same years. A small encoder, the one SetFit started from, learns from the hand labels and from those answers. Only the small model is used afterwards.
+- The first threshold came from models trained on 159 and 239 tenders and was used on one trained on 299, which was surer of itself but not more accurate. Now each fold and the final model learn from the same number of unlabelled tenders, so their confidence should mean the same thing.
+
+Rules:
+
+- The folds are the same. No test or audit label is used to train or to choose.
+- Candidates, simplest first: the first version, the small model, and the average of the two. Moving on takes a gain of 0.02 in mean macro-F1 and a win in at least two folds, as before. The LLM's own score is shown for comparison.
+- The threshold follows the old rule on all three folds, and the lower end of a one-sided 80% interval also has to reach 90%. A threshold that only just reaches the target tends to be a lucky one.
+- Predictions, model and threshold are frozen with checksums and committed, then scored once on the 250 labelled tenders awarded since the cutoff. The audit only has tenders the first version was sure about, so each labelled tender counts for the number of tenders it stands for.
+
+What to keep in mind when reading the result:
+
+- This is the second use of the test tenders, and the second version was designed after seeing how the first one did on them. A new sample would be a stricter check.
+- The guide was finished with the 400 descriptions at hand, so its rules may fit the test tenders a little better than new ones. The audit tenders were drawn after that.

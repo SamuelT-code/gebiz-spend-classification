@@ -45,10 +45,10 @@ def confidence(p):
     return p.filter(like="proba_").max(axis=1)
 
 
-def pick_threshold(d, p, years):
+def pick_threshold(d, p, years, z=0):
     p = p[p.fold.isin(years)]
     y = p.tender_no.map(d.set_index("tender_no").label)
-    return choose_threshold(y.to_numpy(), p.pred.to_numpy(), confidence(p).to_numpy())
+    return choose_threshold(y.to_numpy(), p.pred.to_numpy(), confidence(p).to_numpy(), z=z)
 
 
 def sha256(path):

@@ -43,15 +43,19 @@ def coverage(y, p, conf, threshold):
             "accuracy": accuracy(np.asarray(y)[auto], np.asarray(p)[auto]) if n else float("nan")}
 
 
-def choose_threshold(y, p, conf, target=0.9, min_auto=20):
-    """Lowest threshold that keeps the target there and at every higher one covering min_auto tenders."""
+def choose_threshold(y, p, conf, target=0.9, min_auto=20, z=0):
+    """Lowest threshold that keeps the target there and at every higher one covering min_auto tenders.
+
+    With z above 0 the lower end of the interval at that threshold has to reach the target too.
+    """
     grid = [(t / 100, coverage(y, p, conf, t / 100)) for t in range(100)]
     grid = [(t, c) for t, c in grid if c["n_auto"] >= min_auto]
     best = None
     for t, c in reversed(grid):
         if c["accuracy"] < target:
             break
-        best = {"threshold": t, "reached": True, **c}
+        if wilson(c["accuracy"] * c["n_auto"], c["n_auto"], z)[0] >= target - 1e-9:
+            best = {"threshold": t, "reached": True, **c}
     if best is None:
         t, c = max(grid, key=lambda g: g[1]["accuracy"])
         best = {"threshold": t, "reached": False, **c}
@@ -69,7 +73,7 @@ def kappa(a, b):
     return {"n": len(a), "agreement": accuracy(a, b), "kappa": cohen(a, b), "low": low, "high": high}
 
 
-def wilson(hits, n):
-    p, d = hits / n, 1 + Z**2 / n
-    mid, half = p + Z**2 / (2 * n), Z * np.sqrt(p * (1 - p) / n + Z**2 / (4 * n**2))
+def wilson(hits, n, z=Z):
+    p, d = hits / n, 1 + z**2 / n
+    mid, half = p + z**2 / (2 * n), z * np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2))
     return float((mid - half) / d), float((mid + half) / d)

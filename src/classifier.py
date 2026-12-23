@@ -23,6 +23,11 @@ def load_model(name, sha256, folder=Path("models")):
         from setfit import SetFitModel
         model = SetFitModel.from_pretrained(path)
         return lambda texts: pd.DataFrame(model.predict_proba(list(texts), as_numpy=True), columns=model.labels)
+    if name == "student":
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+        from student import predict
+        model, tok = AutoModelForSequenceClassification.from_pretrained(path).eval(), AutoTokenizer.from_pretrained(path)
+        return lambda texts: predict(model, tok, list(texts))
     model = joblib.load(path / "model.joblib")
     if name.startswith("tfidf"):
         return lambda texts: pd.DataFrame(model.predict_proba(texts), columns=model.classes_)

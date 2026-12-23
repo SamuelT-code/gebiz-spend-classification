@@ -19,12 +19,12 @@ from predictions import PREDS
 LOG, RESULTS = Path("reports/test_opened.log"), Path("reports/test_results.json")
 
 
-def read_frozen():
-    frozen = json.loads(FROZEN.read_text())
+def read_frozen(path=FROZEN):
+    frozen = json.loads(path.read_text())
     for f, want in frozen["sha256"].items():
         if sha256(f) != want:
             raise SystemExit(f"{f} changed after it was frozen.")
-    for f in [str(FROZEN), *frozen["sha256"]]:
+    for f in [str(path), *frozen["sha256"]]:
         tracked = subprocess.run(["git", "ls-files", "--error-unmatch", f], capture_output=True).returncode == 0
         if not tracked or subprocess.run(["git", "diff", "--quiet", "HEAD", "--", f], capture_output=True).returncode:
             raise SystemExit(f"{f} has to be committed before the test set is opened.")

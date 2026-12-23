@@ -50,10 +50,15 @@ def folds(d):
         yield str(year), before, train[train.fiscal_year == year]
 
 
-def later_tenders(raw="data/raw/gebiz.csv", sheet=SHEET, split=SPLIT):
-    """Every tender awarded since the cutoff that was not drawn for labelling."""
+def unlabelled(raw="data/raw/gebiz.csv", sheet=SHEET):
+    """Every tender that was not drawn for labelling."""
     d = pd.read_csv(raw, dtype=str).drop_duplicates("tender_no")
     d["award_date"] = pd.to_datetime(d.award_date, format="%d/%m/%Y")
-    drawn = pd.read_csv(sheet, dtype=str).tender_no
-    d = d[(d.award_date >= cutoff(split)) & ~d.tender_no.isin(drawn)].sort_values("tender_no")
+    d = d[~d.tender_no.isin(pd.read_csv(sheet, dtype=str).tender_no)].sort_values("tender_no")
     return d.assign(text=d.tender_description.map(clean))[["tender_no", "award_date", "agency", "tender_description", "text"]]
+
+
+def later_tenders(raw="data/raw/gebiz.csv", sheet=SHEET, split=SPLIT):
+    """The unlabelled tenders awarded since the cutoff."""
+    d = unlabelled(raw, sheet)
+    return d[d.award_date >= cutoff(split)]

@@ -1,4 +1,4 @@
-# only for src/neural.py and src/llm.py, in an environment of its own (Python 3.12 or 3.13)
+# only for the neural models and the LLMs, in an environment of its own (Python 3.12 or 3.13)
 torch==2.16.0
 transformers==5.16.1
 sentence-transformers==6.0.1
@@ -8,3 +8,5 @@ evaluate==0.4.6
 accelerate==1.16.0
 scikit-learn==1.10.0
 pandas==3.1.2
+# loads the 14B LLM in 4 bits, only used on a GPU
+bitsandbytes==0.51.0
