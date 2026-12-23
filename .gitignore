@@ -4,6 +4,7 @@ __pycache__/
 .ipynb_checkpoints/
 .DS_Store
 .env
+.streamlit/secrets.toml
 *.tmp
 data/*.duckdb
 data/*.duckdb.wal
@@ -12,6 +13,7 @@ data/supplier_pairs.csv
 data/processed/
 data/kaggle/
 data/drafts/
+data/lokal/
 models/setfit*
 models/tmp
 reports/verify.log
