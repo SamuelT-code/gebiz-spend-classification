@@ -11,6 +11,14 @@ RESULTS = {"n_test": 100, "n_unclear": 6, "models": {"majority": MODEL, "tfidf_p
            "queue": {"threshold": 0.62, "coverage": 0.55, "n_auto": 55, "accuracy": 0.9091,
                      "coverage_interval": [0.45, 0.65], "accuracy_interval": [0.83, 0.98]}}
 FROZEN = {"main": "emb", "rival": "tfidf_plain", "threshold": {"reached": True}}
+CURVE = [{"model": "emb", "size": n, "seed": 42, "macro_f1": 0.5} for n in (200, 299)]
+CHOICE = {"first": "emb", "small": "student_10", "main": "llm"}
+SECOND = {"n_newer": 2920, "n_labelled": 250,
+          "queue": {n: {"coverage": c, "n_checked": 200, "n_right": 180, "accuracy": a, "interval": [a - 0.06, a + 0.04]}
+                    for n, c, a in (("emb", 0.81, 0.83), ("student_10", 0.44, 0.93), ("llm", 0.92, 0.911))},
+          "all": {n: {"accuracy": a, "interval": [a - 0.05, a + 0.05]} for n, a in (("emb", 0.75), ("student_10", 0.79), ("llm", 0.88))},
+          "test": {n: {**MODEL, "macro_f1": f} for n, f in (("emb", 0.68), ("student_10", 0.7), ("llm", 0.84))},
+          "audit_right": {"emb": 131, "student_10": 133, "llm": 139}}
 
 
 def test_headline_has_both_intervals_and_the_count():
@@ -78,3 +86,21 @@ def test_verify_stops_when_a_saved_result_does_not_reproduce(tmp_path, capsys):
     assert "reproduces" in capsys.readouterr().out
     with pytest.raises(SystemExit, match="accuracy: 0.9 became 0.8"):
         verify.check(saved, {"accuracy": 0.8})
+
+
+def test_both_versions_are_reported_with_the_second_one_first(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    r = {**RESULTS, "learning_curve": CURVE}
+    readme, summary = report.blocks(r, FROZEN, SECOND, CHOICE)
+    for text in (readme, summary):
+        assert text.index("sorts 92% on its own") < text.index("On 100 test tenders")
+        assert "2,920" in text and "85% to 95%" in text
+    for part in ("| Sorted on its own | 81% | 44% | 92% |", "| Right, of those | 83% (77% to 87%) |", "139", "131", "299", "second time"):
+        assert part in readme
+
+
+@pytest.mark.parametrize("accuracy, low, say", [(0.88, 0.80, "misses the 90% target"), (0.92, 0.85, "but the interval"), (0.96, 0.91, "meets the 90% target.")])
+def test_second_headline_says_if_the_target_was_met(accuracy, low, say):
+    s = copy.deepcopy(SECOND)
+    s["queue"]["llm"].update(accuracy=accuracy, interval=[low, 0.99])
+    assert say in report.second_headline(s, CHOICE)

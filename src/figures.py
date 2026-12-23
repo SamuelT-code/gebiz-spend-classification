@@ -6,7 +6,7 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-BLUE, ORANGE, INK, MUTED, GRID = "#257de0", "#f47230", "#1f1f1f", "#6b6b6b", "#e6e6e6"
+BLUE, ORANGE, AQUA, INK, MUTED, GRID = "#257de0", "#f47230", "#00b894", "#1f1f1f", "#6b6b6b", "#e6e6e6"
 
 
 def axes(title, xlabel, ylabel):
@@ -53,6 +53,25 @@ def learning_curve(results, path):
         ax.plot(s.index, s["mean"], color=color, linewidth=2, marker="o", markersize=6, markeredgecolor="white", label=name)
     ax.set_xlim(0)
     ax.legend(frameon=False, labelcolor=INK, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def versions(second, choice, path):
+    fig, ax = axes("How accurate are the automatic answers?", "Tenders sorted automatically (%)", "Of those, right (%)")
+    ax.axhline(90, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+    ax.annotate("90% target", (0, 90), xycoords=("axes fraction", "data"), xytext=(4, 4), textcoords="offset points", color=MUTED, fontsize=9)
+    for key, label, color in (("first", "First version", ORANGE), ("small", "Small model", AQUA), ("main", "Second version", BLUE)):
+        c, q = pd.DataFrame(second["curve"][choice[key]]), second["queue"][choice[key]]
+        c = c[c.n_checked >= 20]  # fewer labels than that make the line jump around
+        x, y, ends = 100 * q["coverage"], 100 * q["accuracy"], [100 * v for v in q["interval"]]
+        ax.plot(100 * c.coverage, 100 * c.accuracy, color=color, linewidth=2)
+        ax.plot([x, x], ends, color=color, linewidth=1.5, alpha=0.5)
+        ax.plot(x, y, "o", color=color, markersize=9, markeredgecolor="white", markeredgewidth=2, label=f"{label}: {x:.0f}% sorted, {y:.0f}% right")
+    ax.set_xlim(0, 100.5)
+    ax.margins(y=0.12)
+    ax.legend(frameon=False, labelcolor=INK, loc="lower left", title="At the chosen threshold", alignment="left")
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
