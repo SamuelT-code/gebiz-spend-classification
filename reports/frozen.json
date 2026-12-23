@@ -1,0 +1,58 @@
+{
+  "models": [
+    "majority",
+    "keyword",
+    "tfidf_plain",
+    "emb",
+    "setfit_mpnet_10",
+    "llm"
+  ],
+  "main": "setfit_mpnet_10",
+  "rival": "tfidf_plain",
+  "threshold": {
+    "threshold": 0.81,
+    "reached": true,
+    "coverage": 0.6714285714285714,
+    "n_auto": 94,
+    "accuracy": 0.9042553191489362
+  },
+  "merged_into_misc": [
+    "events_food",
+    "furniture_av",
+    "workshop"
+  ],
+  "model_sha256": "c2eb29f7f5a093432e46c5cba5762f545a7f632c7f0ad366e3bcd8b44c137e68",
+  "sha256": {
+    "data/labels/tenders.csv": "f3c44d1f68204d0c54316d4083147c05f3ff30c4ed2debb254a7dad8b715798e",
+    "reports/preds/majority.csv": "18efc375c1d4b8fe8ee0c7f1b203d01f4633d703441a415aca8122f83bf4a5fc",
+    "reports/preds/keyword.csv": "9ed63e94bec7406d884fb11e3302880038aaa3c5daa033ef6319842943d5054b",
+    "reports/preds/tfidf_plain.csv": "a22d5d3a5d78066341beb5c6ffacff86b9170f1e1181e704d52b361a68d6902d",
+    "reports/preds/emb.csv": "a822dcf56104f6e5e622efee99977cedd79eb3c972068d17bc095823fbe44ccc",
+    "reports/preds/setfit_mpnet_10.csv": "fd462ee495c2539a01e9857d3b258b00cfefa7ae44d17c67f9fa66cf51ab6576",
+    "reports/preds/llm.csv": "1fcbebc8204ef961b0d7ade8c898249fb6f28a5da166c5d1daf5163e3ddd975c",
+    "reports/preds/curve/setfit_mpnet_10__100__42.csv": "53f206f80d44ed189ad4cf224d3c9af12eb0b3507edd6db39708ca3075aee91e",
+    "reports/preds/curve/setfit_mpnet_10__100__43.csv": "e2dc2d4aedf4b9176ec563c4af2343bfe7edc7e7c73d22b2e6ecd0509279d1a2",
+    "reports/preds/curve/setfit_mpnet_10__100__44.csv": "ddb9d4c75445da710b50133de73644c6b879ab95e2d98e9956eae36a9b3f65fe",
+    "reports/preds/curve/setfit_mpnet_10__200__42.csv": "eb647dd00410d869015c19e888ec650dfc0dabd34d152211ba2f0d5d6372fe4f",
+    "reports/preds/curve/setfit_mpnet_10__200__43.csv": "4594896cb16296cae7a507e022e1d8e616031ca8c618fa8e944731788d5d1e04",
+    "reports/preds/curve/setfit_mpnet_10__200__44.csv": "00d2712ac4b8bb2fbf5633dea33befc46869871c16437651b4ffab87e8be67b1",
+    "reports/preds/curve/setfit_mpnet_10__299__42.csv": "de3b3081145b07a68d40fd548aeb2742505009436fcf2ed02bf15f0664021641",
+    "reports/preds/curve/setfit_mpnet_10__299__43.csv": "6781d7c3d9f96deb5a1d32a5ff173d8f3dc1e0052b5f2df2a3617bc8d1b18a0d",
+    "reports/preds/curve/setfit_mpnet_10__299__44.csv": "640f367e74e0dc08de7d88ca3130e621efa49628a408f9853ca4a2d4decac34e",
+    "reports/preds/curve/setfit_mpnet_10__50__42.csv": "bb04413860b86405c5cc16656b8f1dbccf7b4bd909d34e8d2d7621052358671e",
+    "reports/preds/curve/setfit_mpnet_10__50__43.csv": "5588cf2ba588d5af8049bf86acfa81a86e14623f94eb2749f427741987747012",
+    "reports/preds/curve/setfit_mpnet_10__50__44.csv": "bcd02d3c581412b6b0ef06d437fc283923ed9b8d7c10c3ab05fff1c4143bc8c2",
+    "reports/preds/curve/tfidf_plain__100__42.csv": "3e929f078ec58d067dc2586a3eaad732932061fd8f28195a4fa6fc3c1d5216c9",
+    "reports/preds/curve/tfidf_plain__100__43.csv": "ea09c881aa1cb48a05558e6198de9614bab44c847ab179179f3e6c3467c85aee",
+    "reports/preds/curve/tfidf_plain__100__44.csv": "8999ca66f39efce33314d2c48b796367fa1ecd48cae7aba00d665297d0ed8cc0",
+    "reports/preds/curve/tfidf_plain__200__42.csv": "822f95526111a7c3d6c4dd2b229e0488205da0dafcbed344f2023d138aba7519",
+    "reports/preds/curve/tfidf_plain__200__43.csv": "fa73b59922e2ff51c19eed9c0f59f094667ccc1b91e196d243cd2dc7cc9d06bc",
+    "reports/preds/curve/tfidf_plain__200__44.csv": "0d1f721104a23e48b7d129f0c6ecdbe7f3fc80cad503883d231c96352ed95169",
+    "reports/preds/curve/tfidf_plain__299__42.csv": "11d9a5aacc3057e0cd8e17b9ae627802aa79a08a14d3b654797d0e885576eb28",
+    "reports/preds/curve/tfidf_plain__299__43.csv": "11d9a5aacc3057e0cd8e17b9ae627802aa79a08a14d3b654797d0e885576eb28",
+    "reports/preds/curve/tfidf_plain__299__44.csv": "11d9a5aacc3057e0cd8e17b9ae627802aa79a08a14d3b654797d0e885576eb28",
+    "reports/preds/curve/tfidf_plain__50__42.csv": "04b0217f1149ed5ad32dd4a30559bfbc71985fe7b41c06631413653baa17f171",
+    "reports/preds/curve/tfidf_plain__50__43.csv": "5859edc5a7b39c48096020cb5d843da11768454dec1c97f08832bc734beda1b4",
+    "reports/preds/curve/tfidf_plain__50__44.csv": "5a4f19bd8f27e709cea646fdee0f12d268defd390b534f969e19957c9ec90779"
+  }
+}
