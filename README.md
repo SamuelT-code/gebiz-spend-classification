@@ -29,7 +29,7 @@ SetFit went from 0.69 with 200 labelled tenders to 0.71 with 299; TF-IDF + logis
 [One-page summary](reports/summary.md) | [Cross-validation](reports/cv.md) | [Tenders per category](reports/spend_summary.md)
 <!-- results:end -->
 
-The test cutoff was committed before the first label, and the [evaluation rules](docs/evaluation.md) before any model was scored. The test set is opened once, for all models together.
+The test cutoff was committed before the first label. The [evaluation rules](docs/evaluation.md) of each version were committed before it was scored, and each version was scored once.
 
 ## Data
 
@@ -62,13 +62,15 @@ To redo the project from the start:
 | Label the 400 tenders | `make label` |
 | Label test tenders a second time and measure the agreement | `make relabel`, `make label SHEET=data/labels/relabel.csv`, `make agreement` |
 | Majority, keyword and TF-IDF models | `make baseline` |
-| Embeddings, SetFit and the LLM (own environment, see `requirements-models.txt`) | `python src/neural.py`, `python src/llm.py`, or `src/kaggle_export.py` and `src/kaggle_run.py` on a Kaggle GPU |
+| Embeddings, SetFit and a small LLM (own environment, see `requirements-models.txt`) | `python src/neural.py`, `python src/llm.py`, or `src/kaggle_export.py` and `src/kaggle_run.py` on a Kaggle GPU |
 | Pick the model and threshold from cross-validation and freeze them | `make choose` |
 | Open the test set, once | `make open-test` |
 | Label 150 more automatic answers | `make audit`, `make label SHEET=data/labels/audit.csv`, `make audit-score` |
+| Second version: let the large LLM answer, then train the small model on its answers (GPU) | `src/kaggle_export.py` and `src/kaggle_run.py` with the jobs listed in the first file |
+| Second version: choose, freeze and commit, then score once | `make choose-second`, `make score-second` |
 | Categorise all 12,052 tenders | `make classify summary` |
 | Write the results into this file | `make report` |
-| Start the app | `make app` |
+| Start the app (needs `models/` and the packages in `requirements-models.txt`) | `make app` |
 
 `make data` checks the CSV in the repo against its sha256 and works offline. `make data-latest` asks data.gov.sg for a newer version and never overwrites the pinned file.
 

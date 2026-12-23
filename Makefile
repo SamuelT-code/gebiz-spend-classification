@@ -1,6 +1,6 @@
 PY ?= .venv/bin/python
 
-.PHONY: all test data data-latest load quality supplier sample label baseline choose open-test relabel agreement audit audit-score classify summary verify report app
+.PHONY: all test data data-latest load quality supplier sample label baseline choose open-test relabel agreement audit audit-score choose-second score-second classify summary verify report app
 
 # the result steps only run once the test set has been opened
 all: test quality $(if $(wildcard reports/test_results.json),verify summary report)
@@ -53,6 +53,13 @@ audit:
 
 audit-score:
 	$(PY) src/audit.py score
+
+choose-second:
+	$(PY) src/second_version.py choose
+
+# only after the choice is committed
+score-second:
+	$(PY) src/second_version.py score
 
 classify:
 	$(PY) src/classify.py
