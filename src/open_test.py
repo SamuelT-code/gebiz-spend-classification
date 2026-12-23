@@ -50,11 +50,6 @@ def test_rows(d, p, name):
     return m
 
 
-def with_interval(fn, *arrays):
-    low, high = bootstrap(fn, *arrays)
-    return {"value": fn(*arrays), "low": low, "high": high}
-
-
 def score(d, preds, frozen, curves=PREDS / "curve"):
     rows = {n: test_rows(d, preds[n], n) for n in frozen["models"]}
     clear = {n: m[m.label != "unclear"] for n, m in rows.items()}

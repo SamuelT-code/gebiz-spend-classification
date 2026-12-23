@@ -22,9 +22,11 @@ def interval(values):
 
 
 def bootstrap(fn, *arrays):
-    # numbers compare much faster than strings
-    codes = np.unique(np.concatenate([np.asarray(a) for a in arrays]), return_inverse=True)[1]
-    arrays = codes.reshape(len(arrays), -1)
+    arrays = [np.asarray(a) for a in arrays]
+    if arrays[0].dtype.kind not in "biuf":
+        # numbers compare much faster than strings
+        codes = np.unique(np.concatenate(arrays), return_inverse=True)[1]
+        arrays = codes.reshape(len(arrays), -1)
     return interval([fn(*(a[i] for a in arrays)) for i in resamples(len(arrays[0]))])
 
 

@@ -17,6 +17,10 @@ def test_bootstrap_is_repeatable_and_missing_classes_do_not_count_as_zero():
     assert bootstrap(macro_f1, y, p) == bootstrap(macro_f1, y, p)
 
 
+def test_bootstrap_keeps_numbers_that_are_all_the_same():
+    assert bootstrap(np.mean, np.ones(50, dtype=int)) == [1.0, 1.0]
+
+
 def test_paired_gain_of_equal_predictions_is_zero():
     y, p = np.array(["a", "b"] * 20), np.array(["a", "a"] * 20)
     assert paired_gain(y, p, p) == {"gain": 0.0, "low": 0.0, "high": 0.0}
