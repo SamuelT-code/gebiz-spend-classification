@@ -16,7 +16,12 @@ from review_queue import read_upload, triage  # noqa: E402
 st.set_page_config(page_title="GeBIZ tender categories", layout="wide")
 
 NEEDED = ["reports/frozen.json", "reports/test_results.json", "app_data/summary.parquet"]
-if missing := [f for f in NEEDED if not (ROOT / f).exists()]:
+missing = [f for f in NEEDED if not (ROOT / f).exists()]
+if not missing:
+    # a SetFit model is too large for GitHub, so a fresh clone does not have it
+    model_dir = f"models/{json.loads((ROOT / NEEDED[0]).read_text())['main']}"
+    missing = [] if (ROOT / model_dir).is_dir() else [model_dir]
+if missing:
     st.title("GeBIZ tender categories")
     st.info(f"The model is not ready yet. Missing: {', '.join(missing)}")
     st.stop()

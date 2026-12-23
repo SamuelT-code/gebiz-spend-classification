@@ -15,6 +15,5 @@ data/kaggle/
 data/drafts/
 data/lokal/
 data/labels/*_times.csv
-models/setfit*
-models/tmp
+models/
 reports/verify.log
