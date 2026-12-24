@@ -5,11 +5,11 @@ How many Singapore government tenders can a model sort into spending categories 
 ## Results
 
 <!-- results:start -->
-Of the 2,920 tenders awarded after the ones it learned from, the second version sorts 90% on its own, and about 89.9% of those answers agree with the label (95% interval 85% to 94%). That is just short of the 90% target. The first version sorted 81% with about 83% right.
+Of the 2,920 tenders awarded after the ones it learned from, the second version sorts 90% on its own, and about 89.9% of those answers agree with the label (95% interval 85% to 94%). That is just short of the 90% target. It is an open-weights LLM that reads the labelling guide and the labelled tenders before it answers. The first version, a small model trained on the same labels, sorted 81% with about 83% right.
 
 ![Share of the automatic answers that is right, against the share of tenders sorted automatically](reports/figures/versions.png)
 
-|  | First version | Small model | Second version |
+|  | First version | Small model, for the app | Second version |
 | --- | --- | --- | --- |
 | Model | SetFit | The same encoder with a classification head | Qwen3-14B, not trained further |
 | Learned from | 299 labelled tenders | Those and the LLM's answers to 2,000 older ones | The labelling guide and those 299 tenders, all in its prompt |
@@ -18,7 +18,11 @@ Of the 2,920 tenders awarded after the ones it learned from, the second version 
 | Right, if it sorted everything | 74% (68% to 79%) | 83% (77% to 88%) | 85% (79% to 89%) |
 | Macro-F1 on the test tenders | 0.68 (0.57 to 0.76) | 0.80 (0.71 to 0.88) | 0.81 (0.71 to 0.89) |
 
-These numbers come from 250 labelled tenders: the 100 test tenders, used here for the second time, and 150 that the first version had sorted on its own. Each one counts for the number of tenders it stands for. The guide was finished with the test tenders at hand, and the 150 others were drawn after that. On those the LLM was right 135 times, the small model 133 times and the first version 131 times.
+The LLM needs a GPU. The small model learned from its answers and runs on a normal computer, so that is the one in the app.
+
+These numbers come from 250 labelled tenders. The 100 test tenders are among them, used here for the second time. The other 150 had been sorted automatically by the first version, which makes them easier than average, so each tender is weighted by how many it stands for. The labelling guide was finished with the test tenders at hand, and that may flatter the LLM. On the 150, drawn after that, the LLM was right 135 times, the small model 133 times and the first version 131 times.
+
+Of the LLM's automatic answers on these tenders, 19 were wrong. The most common mix-ups were Construction taken for Facilities Management (4) and Administration & Training taken for Services (3).
 
 One person labelled the 400 tenders by hand, following a written guide.
 
@@ -26,7 +30,9 @@ One person labelled the 400 tenders by hand, following a written guide.
 
 On 100 test tenders, the model categorised 79% on its own (95% interval 71% to 86%) and 76% of those answers agreed with the label (67% to 84%, 79 of 100 tenders). That missed the 90% target.
 
-After the freeze, 150 more automatic answers were labelled: 87% agreed (81% to 92%). Together with the test set that is 83% (78% to 88%, 229 tenders).
+After the model was frozen, 150 more of its automatic answers were labelled: 87% agreed (81% to 92%). Together with the test set that is 83% (78% to 88%, 229 tenders).
+
+The likely reason for the miss is the threshold, which came from models trained on fewer tenders. With every year added the model grew surer of itself, and its accuracy did not keep up. Its average confidence was 0.70, 0.81 and 0.87 in the validation years and 0.90 on the test tenders. Its accuracy was 66%, 78% and 75%, then 67%.
 
 | Model | Macro-F1 (95% interval) | Accuracy |
 | --- | --- | --- |
@@ -44,7 +50,26 @@ SetFit went from 0.69 with 200 labelled tenders to 0.71 with 299; TF-IDF + logis
 [One-page summary](reports/summary.md) | Cross-validation of the [first](reports/cv.md) and [second](reports/second/cv.md) version | [Tenders per category](reports/spend_summary.md)
 <!-- results:end -->
 
-The test cutoff was committed before the first label. The [evaluation rules](docs/evaluation.md) of each version were committed before it was scored, and each version was scored once.
+## The app
+
+![The app: a CSV of tenders split into automatic answers and tenders to check](docs/app.png)
+
+Upload a CSV and the app sorts what it is sure about. The rest goes on a list for a person, least certain first. A slider sets how sure the model has to be and shows what that does to the share of right answers. The second page counts tenders per category, agency and year.
+
+## How it works
+
+1. The 400 tenders were drawn at random, 80 per financial year. The newest quarter, awarded from 22 January 2025, is the test set. That date was committed before the first label.
+2. Models and settings were picked by cross-validation on the older tenders. Each year is predicted by a model that has only seen the years before it.
+3. A tender is sorted automatically when the model's highest probability reaches a threshold, the lowest one that kept at least 90% of the validation answers right (with a safety margin in the second version). Everything below it goes to a person.
+4. The LLM gets the category list, the labelling guide and the labelled tenders in its prompt. The probability of each category is read off the first token of its answer, which gives the confidence that a review queue needs.
+5. The [evaluation rules](docs/evaluation.md) of each version were committed before it was scored. Models, thresholds and predictions were frozen with checksums, and each version was scored once.
+
+## What this cannot show
+
+- One person made the labels, and no second person has labelled any of them. The scores measure agreement with that person's reading of the guide.
+- The second version was designed after seeing how the first one did on the same test tenders. A new sample would be a stricter check.
+- Few of the labelled newer tenders are ones the first version was unsure about, so the estimates are roughest for the hard cases.
+- The LLM was first left out of the candidates because it needs a GPU. That changed after cross-validation, before any newer tender was scored, and the rules say so.
 
 ## Data
 

@@ -1,5 +1,6 @@
 import copy
 
+import pandas as pd
 import pytest
 
 import report
@@ -112,3 +113,26 @@ def test_a_near_miss_is_not_rounded_up_to_the_target():
     text = report.second_headline(s, CHOICE)
     assert "about 89.9% of those answers" in text and "just short of the 90% target" in text
     assert "89.9% (85% to 94%)" in report.second_table({"learning_curve": CURVE}, s, CHOICE)
+
+
+def test_second_headline_says_what_both_versions_are():
+    text = report.second_headline(SECOND, CHOICE)
+    assert "open-weights LLM" in text and "a small model trained on the same labels" in text
+
+
+def test_first_version_grew_surer_than_it_was_right():
+    d = pd.DataFrame({"tender_no": list("abcdef"), "label": "x"})
+    p = pd.DataFrame({"tender_no": list("abcdefg"), "fold": ["2022", "2022", "2023", "2023", "test", "test", "later"], "pred": list("xyxxxyx"),
+                      "proba_x": [0.7, 0.3, 0.8, 0.8, 0.9, 0.1, 1.0], "proba_y": [0.3, 0.7, 0.2, 0.2, 0.1, 0.9, 0.0]})
+    text = report.surer(d, p)
+    assert "0.70 and 0.80 in the validation years and 0.90 on the test tenders" in text
+    assert "50% and 100%, then 50%" in text
+
+
+def test_misses_name_the_two_most_common_mix_ups():
+    newer = pd.DataFrame({"tender_no": range(8), "label": list("aaabbcaa")})
+    p = pd.DataFrame({"tender_no": range(8), "fold": "later", "pred": list("bbbaaaab"), "proba_a": [0.1] * 3 + [0.9] * 4 + [0.5], "proba_b": [0.9] * 3 + [0.1] * 4 + [0.5]})
+    text = report.misses(newer, p, 0.8, {"a": "Construction", "b": "Services", "c": "Transportation"})
+    # the last answer is wrong too, but not automatic
+    assert "6 were wrong" in text
+    assert "Construction taken for Services (3) and Services taken for Construction (2)" in text and "Transportation" not in text

@@ -5,6 +5,9 @@ from pathlib import Path
 import pandas as pd
 
 import figures
+from choose import confidence
+from dataset import CATEGORIES, load, read_labels
+from second_version import newer_tenders, versions
 from teacher import OLDER
 
 START, END = "<!-- results:start -->", "<!-- results:end -->"
@@ -28,6 +31,10 @@ def right(v):
 
 def span(low_high):
     return f"{pct(low_high[0])} to {pct(low_high[1])}"
+
+
+def listed(parts):
+    return f"{', '.join(parts[:-1])} and {parts[-1]}"
 
 
 def headline(results, frozen):
@@ -71,9 +78,19 @@ def extra(path, line):
 
 
 def audit(a):
-    return (f"After the freeze, {a['audit']['n']} more automatic answers were labelled: {pct(a['audit']['accuracy'])} agreed "
+    return (f"After the model was frozen, {a['audit']['n']} more of its automatic answers were labelled: {pct(a['audit']['accuracy'])} agreed "
             f"({span((a['audit']['low'], a['audit']['high']))}). Together with the test set that is {pct(a['pooled']['accuracy'])} "
             f"({span((a['pooled']['low'], a['pooled']['high']))}, {a['pooled']['n']} tenders).")
+
+
+def surer(d, p):
+    """Confidence and accuracy of the first version, year by year."""
+    m = p[p.fold != "later"].merge(d[["tender_no", "label"]], on="tender_no")
+    g = pd.DataFrame({"sure": confidence(m), "right": m.pred == m.label}).groupby(m.fold).mean()
+    years, test = g.drop("test"), g.loc["test"]
+    return (f"The likely reason for the miss is the threshold, which came from models trained on fewer tenders. With every year added the model grew surer "
+            f"of itself, and its accuracy did not keep up. Its average confidence was {listed([f'{v:.2f}' for v in years.sure])} in the validation years and {test.sure:.2f} on the "
+            f"test tenders. Its accuracy was {listed([pct(v) for v in years.right])}, then {pct(test.right)}.")
 
 
 def labels():
@@ -94,12 +111,13 @@ def second_headline(s, choice):
         verdict = "That meets the 90% target" + ("." if q["interval"][0] >= TARGET else ", but the interval still reaches below it.")
     return (f"Of the {s['n_newer']:,} tenders awarded after the ones it learned from, the second version sorts {pct(q['coverage'])} on its own, "
             f"and about {right(q['accuracy'])} of those answers agree with the label (95% interval {span(q['interval'])}). {verdict} "
-            f"The first version sorted {pct(first['coverage'])} with about {pct(first['accuracy'])} right.")
+            f"It is an open-weights LLM that reads the labelling guide and the labelled tenders before it answers. "
+            f"The first version, a small model trained on the same labels, sorted {pct(first['coverage'])} with about {pct(first['accuracy'])} right.")
 
 
 def second_table(results, s, choice):
     names, n = [choice[k] for k in ("first", "small", "main")], max(c["size"] for c in results["learning_curve"])
-    rows = [["", "First version", "Small model", "Second version"], ["---"] * 4,
+    rows = [["", "First version", "Small model, for the app", "Second version"], ["---"] * 4,
             ["Model", "SetFit", "The same encoder with a classification head", "Qwen3-14B, not trained further"],
             ["Learned from", f"{n} labelled tenders", f"Those and the LLM's answers to {OLDER:,} older ones", f"The labelling guide and those {n} tenders, all in its prompt"],
             ["Sorted on its own", *(pct(s["queue"][m]["coverage"]) for m in names)],
@@ -111,23 +129,32 @@ def second_table(results, s, choice):
 
 def second_check(results, s, choice):
     audit = s["n_labelled"] - results["n_test"]
-    return (f"These numbers come from {s['n_labelled']} labelled tenders: the {results['n_test']} test tenders, used here for the second time, and {audit} "
-            f"that the first version had sorted on its own. Each one counts for the number of tenders it stands for. The guide was finished with the test "
-            f"tenders at hand, and the {audit} others were drawn after that. On those the LLM was right {s['audit_right'][choice['main']]} times, "
-            f"the small model {s['audit_right'][choice['small']]} times and the first version {s['audit_right'][choice['first']]} times.")
+    return (f"These numbers come from {s['n_labelled']} labelled tenders. The {results['n_test']} test tenders are among them, used here for the second time. "
+            f"The other {audit} had been sorted automatically by the first version, which makes them easier than average, so each tender is weighted by how many "
+            f"it stands for. The labelling guide was finished with the test tenders at hand, and that may flatter the LLM. On the {audit}, drawn after that, the "
+            f"LLM was right {s['audit_right'][choice['main']]} times, the small model {s['audit_right'][choice['small']]} times and the first version "
+            f"{s['audit_right'][choice['first']]} times.")
 
 
-def blocks(results, frozen, second=None, choice=None):
+def misses(newer, p, limit, headings):
+    m = newer.merge(p[p.fold.isin(["test", "later"])], on="tender_no")
+    wrong = m[(confidence(m) >= limit) & (m.pred != m.label)]
+    top = [f"{headings[a]} taken for {headings[b]} ({n})" for (a, b), n in wrong.value_counts(["label", "pred"]).head(2).items()]
+    return f"Of the LLM's automatic answers on these tenders, {len(wrong)} were wrong. The most common mix-ups were {listed(top)}."
+
+
+def blocks(results, frozen, second=None, choice=None, why="", wrong=""):
     audited = extra("reports/audit.json", audit)
-    new = [second_headline(second, choice), second_table(results, second, choice), second_check(results, second, choice)] if second else [""] * 3
+    new = [second_headline(second, choice), second_table(results, second, choice), "The LLM needs a GPU. The small model learned from its answers and runs on "
+           "a normal computer, so that is the one in the app.", second_check(results, second, choice), wrong] if second else [""]
     readme = [new[0], second and "![Share of the automatic answers that is right, against the share of tenders sorted automatically](reports/figures/versions.png)",
-              *new[1:], labels(), second and "### First version", headline(results, frozen), audited, table(results, frozen), gain(results, frozen), curve(results),
+              *new[1:], labels(), second and "### First version", headline(results, frozen), audited, why, table(results, frozen), gain(results, frozen), curve(results),
               "[One-page summary](reports/summary.md) | Cross-validation of the [first](reports/cv.md)" + (" and [second](reports/second/cv.md)" if second else "")
               + " version | [Tenders per category](reports/spend_summary.md)"]
     summary = ["# Can Singapore's government tenders be categorised automatically?", new[0], labels(),
                "## What was built", "A model reads a tender description and picks one of the GeBIZ categories. When it is not sure enough, "
                "the tender goes to a review queue instead. The app sorts a CSV of tenders this way.",
-               second and "## How the versions compare", *new[1:], second and "## The first version", headline(results, frozen), audited,
+               second and "## How the versions compare", *new[1:], second and "## The first version", headline(results, frozen), audited, why,
                gain(results, frozen), table(results, frozen),
                "## What to keep in mind", f"- There are 400 labels from before the first test, and {results['n_unclear']} of the {results['n_test']} test tenders were too unclear to categorise.\n"
                "- Few newer tenders are labelled, so the intervals are wide.\n- The data ends in March 2026 and is published once a year.\n"
@@ -145,6 +172,9 @@ if __name__ == "__main__":
     read = lambda f: json.loads(Path(f"reports/{f}.json").read_text())
     results, frozen, second, choice = (read(f) for f in ("test_results", "frozen", "second/results", "second/frozen"))
     figures.versions(second, choice, "reports/figures/versions.png")
-    readme, summary = blocks(results, frozen, second, choice)
+    d, headings = load(), pd.read_csv(CATEGORIES).set_index("category").gebiz_heading
+    preds, newer = versions(d, choice["first"]), newer_tenders(d, read_labels("data/labels/audit.csv"), frozen["merged_into_misc"])
+    readme, summary = blocks(results, frozen, second, choice, why=surer(d, preds[choice["first"]]),
+                             wrong=misses(newer, preds[choice["main"]], choice["thresholds"][choice["main"]]["threshold"], headings))
     Path("README.md").write_text(fill(Path("README.md").read_text(), readme))
     Path("reports/summary.md").write_text(summary + "\n")
