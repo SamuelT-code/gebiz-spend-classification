@@ -1,5 +1,7 @@
 [server]
 maxUploadSize = 5
+# the watcher imports every transformers module and fills the log with errors
+fileWatcherType = "none"
 
 [client]
 toolbarMode = "viewer"
