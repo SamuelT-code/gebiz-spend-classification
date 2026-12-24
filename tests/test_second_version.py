@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import open_test
 import second_version
 from classify import assign
 from metrics import choose_threshold
@@ -158,6 +159,16 @@ def test_score_weighs_every_labelled_tender_and_reports_all_three(newer):
     assert out["audit_right"] == {"first": 1, "small": 2, "main": 2}
     assert [c["threshold"] for c in out["curve"]["main"]][:2] == [0, 0.01]
     assert out["curve"]["main"][80] == {"threshold": 0.8, "coverage": 0.8, "n_checked": 5, "accuracy": main["accuracy"]}
+
+
+def test_a_refused_run_is_not_logged_as_an_opening(tmp_path, monkeypatch):
+    choice = tmp_path / "frozen.json"  # outside the repo, so never committed
+    choice.write_text('{"sha256": {}}')
+    monkeypatch.setattr(second_version, "CHOICE", choice)
+    monkeypatch.setattr(open_test, "LOG", tmp_path / "opened.log")
+    with pytest.raises(SystemExit, match="committed"):
+        second_version.score_once()
+    assert not (tmp_path / "opened.log").exists()
 
 
 def test_a_tender_keeps_its_label_and_an_unclear_one_goes_to_review():

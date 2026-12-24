@@ -140,10 +140,13 @@ def recompute():
     return score(d, read_labels("data/labels/audit.csv"), versions(d, choice["first"]), choice, frozen)
 
 
+def score_once():
+    # refused runs score nothing, so they come before the log
+    read_frozen(CHOICE), read_frozen()
+    log_opening("second version, scored once after it was frozen")
+    RESULTS.write_text(json.dumps(recompute(), indent=2) + "\n")
+    print(json.dumps({k: v for k, v in json.loads(RESULTS.read_text()).items() if k != "curve"}, indent=2))
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "choose":
-        choose()
-    else:
-        log_opening("second version, scored once after it was frozen")
-        RESULTS.write_text(json.dumps(recompute(), indent=2) + "\n")
-        print(json.dumps({k: v for k, v in json.loads(RESULTS.read_text()).items() if k != "curve"}, indent=2))
+    choose() if sys.argv[1] == "choose" else score_once()
