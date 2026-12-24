@@ -1,16 +1,31 @@
 # Can Singapore's government tenders be categorised automatically?
 
-On 100 test tenders, the model categorised 79% on its own (95% interval 71% to 86%) and 76% of those answers agreed with the label (67% to 84%, 79 of 100 tenders). That missed the 90% target.
+Of the 2,920 tenders awarded after the ones it learned from, the second version sorts 90% on its own, and about 89.9% of those answers agree with the label (95% interval 85% to 94%). That is just short of the 90% target. The first version sorted 81% with about 83% right.
 
 One person labelled the 400 tenders by hand, following a written guide.
 
-After the freeze, 150 more automatic answers were labelled: 87% agreed (81% to 92%). Together with the test set that is 83% (78% to 88%, 229 tenders).
-
 ## What was built
 
-A model trained on labelled tenders reads a tender description and picks one of the GeBIZ categories. When it is not sure enough, the tender goes to a review queue instead. The app sorts a CSV of tenders this way.
+A model reads a tender description and picks one of the GeBIZ categories. When it is not sure enough, the tender goes to a review queue instead. The app sorts a CSV of tenders this way.
 
-## What it compares with
+## How the versions compare
+
+|  | First version | Small model | Second version |
+| --- | --- | --- | --- |
+| Model | SetFit | The same encoder with a classification head | Qwen3-14B, not trained further |
+| Learned from | 299 labelled tenders | Those and the LLM's answers to 2,000 older ones | The labelling guide and those 299 tenders, all in its prompt |
+| Sorted on its own | 81% | 42% | 90% |
+| Right, of those | 83% (79% to 88%) | 89.7% (84% to 95%) | 89.9% (85% to 94%) |
+| Right, if it sorted everything | 74% (68% to 79%) | 83% (77% to 88%) | 85% (79% to 89%) |
+| Macro-F1 on the test tenders | 0.68 (0.57 to 0.76) | 0.80 (0.71 to 0.88) | 0.81 (0.71 to 0.89) |
+
+These numbers come from 250 labelled tenders: the 100 test tenders, used here for the second time, and 150 that the first version had sorted on its own. Each one counts for the number of tenders it stands for. The guide was finished with the test tenders at hand, and the 150 others were drawn after that. On those the LLM was right 135 times, the small model 133 times and the first version 131 times.
+
+## The first version
+
+On 100 test tenders, the model categorised 79% on its own (95% interval 71% to 86%) and 76% of those answers agreed with the label (67% to 84%, 79 of 100 tenders). That missed the 90% target.
+
+After the freeze, 150 more automatic answers were labelled: 87% agreed (81% to 92%). Together with the test set that is 83% (78% to 88%, 229 tenders).
 
 SetFit scored higher than TF-IDF + logistic regression on the same tenders (+0.21 macro-F1, 95% interval +0.06 to +0.30).
 
@@ -25,7 +40,7 @@ SetFit scored higher than TF-IDF + logistic regression on the same tenders (+0.2
 
 ## What to keep in mind
 
-- There are 400 labels in total, and 0 of the 100 test tenders were too unclear to categorise.
-- The test set is small, so the intervals are wide.
+- There are 400 labels from before the first test, and 0 of the 100 test tenders were too unclear to categorise.
+- Few newer tenders are labelled, so the intervals are wide.
 - The data ends in March 2026 and is published once a year.
 - Dollar totals are estimates, because many award amounts are unit prices.

@@ -21,6 +21,11 @@ def pct(v):
     return f"{v:.0%}"
 
 
+def right(v):
+    # 89.9% must not round up to the target
+    return f"{v:.1%}" if v < TARGET <= round(v, 2) else pct(v)
+
+
 def span(low_high):
     return f"{pct(low_high[0])} to {pct(low_high[1])}"
 
@@ -84,11 +89,11 @@ def agreement(a):
 def second_headline(s, choice):
     q, first = s["queue"][choice["main"]], s["queue"][choice["first"]]
     if q["accuracy"] < TARGET:
-        verdict = "That misses the 90% target."
+        verdict = "That is just short of the 90% target." if round(q["accuracy"], 2) >= TARGET else "That misses the 90% target."
     else:
         verdict = "That meets the 90% target" + ("." if q["interval"][0] >= TARGET else ", but the interval still reaches below it.")
     return (f"Of the {s['n_newer']:,} tenders awarded after the ones it learned from, the second version sorts {pct(q['coverage'])} on its own, "
-            f"and about {pct(q['accuracy'])} of those answers agree with the label (95% interval {span(q['interval'])}). {verdict} "
+            f"and about {right(q['accuracy'])} of those answers agree with the label (95% interval {span(q['interval'])}). {verdict} "
             f"The first version sorted {pct(first['coverage'])} with about {pct(first['accuracy'])} right.")
 
 
@@ -98,7 +103,7 @@ def second_table(results, s, choice):
             ["Model", "SetFit", "The same encoder with a classification head", "Qwen3-14B, not trained further"],
             ["Learned from", f"{n} labelled tenders", f"Those and the LLM's answers to {OLDER:,} older ones", f"The labelling guide and those {n} tenders, all in its prompt"],
             ["Sorted on its own", *(pct(s["queue"][m]["coverage"]) for m in names)],
-            ["Right, of those", *(f"{pct(s['queue'][m]['accuracy'])} ({span(s['queue'][m]['interval'])})" for m in names)],
+            ["Right, of those", *(f"{right(s['queue'][m]['accuracy'])} ({span(s['queue'][m]['interval'])})" for m in names)],
             ["Right, if it sorted everything", *(f"{pct(s['all'][m]['accuracy'])} ({span(s['all'][m]['interval'])})" for m in names)],
             ["Macro-F1 on the test tenders", *(f"{s['test'][m]['macro_f1']:.2f} ({s['test'][m]['low']:.2f} to {s['test'][m]['high']:.2f})" for m in names)]]
     return "\n".join("| " + " | ".join(r) + " |" for r in rows)

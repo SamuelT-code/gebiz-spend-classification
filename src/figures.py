@@ -68,7 +68,7 @@ def versions(second, choice, path):
         x, y, ends = 100 * q["coverage"], 100 * q["accuracy"], [100 * v for v in q["interval"]]
         ax.plot(100 * c.coverage, 100 * c.accuracy, color=color, linewidth=2)
         ax.plot([x, x], ends, color=color, linewidth=1.5, alpha=0.5)
-        ax.plot(x, y, "o", color=color, markersize=9, markeredgecolor="white", markeredgewidth=2, label=f"{label}: {x:.0f}% sorted, {y:.0f}% right")
+        ax.plot(x, y, "o", color=color, markersize=9, markeredgecolor="white", markeredgewidth=2, label=f"{label}: {x:.0f}% sorted, {y:.1f}% right")
     ax.set_xlim(0, 100.5)
     ax.margins(y=0.12)
     ax.legend(frameon=False, labelcolor=INK, loc="lower left", title="At the chosen threshold", alignment="left")

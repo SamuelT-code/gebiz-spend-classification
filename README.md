@@ -5,11 +5,28 @@ How many Singapore government tenders can a model sort into spending categories 
 ## Results
 
 <!-- results:start -->
-On 100 test tenders, the model categorised 79% on its own (95% interval 71% to 86%) and 76% of those answers agreed with the label (67% to 84%, 79 of 100 tenders). That missed the 90% target.
+Of the 2,920 tenders awarded after the ones it learned from, the second version sorts 90% on its own, and about 89.9% of those answers agree with the label (95% interval 85% to 94%). That is just short of the 90% target. The first version sorted 81% with about 83% right.
+
+![Share of the automatic answers that is right, against the share of tenders sorted automatically](reports/figures/versions.png)
+
+|  | First version | Small model | Second version |
+| --- | --- | --- | --- |
+| Model | SetFit | The same encoder with a classification head | Qwen3-14B, not trained further |
+| Learned from | 299 labelled tenders | Those and the LLM's answers to 2,000 older ones | The labelling guide and those 299 tenders, all in its prompt |
+| Sorted on its own | 81% | 42% | 90% |
+| Right, of those | 83% (79% to 88%) | 89.7% (84% to 95%) | 89.9% (85% to 94%) |
+| Right, if it sorted everything | 74% (68% to 79%) | 83% (77% to 88%) | 85% (79% to 89%) |
+| Macro-F1 on the test tenders | 0.68 (0.57 to 0.76) | 0.80 (0.71 to 0.88) | 0.81 (0.71 to 0.89) |
+
+These numbers come from 250 labelled tenders: the 100 test tenders, used here for the second time, and 150 that the first version had sorted on its own. Each one counts for the number of tenders it stands for. The guide was finished with the test tenders at hand, and the 150 others were drawn after that. On those the LLM was right 135 times, the small model 133 times and the first version 131 times.
 
 One person labelled the 400 tenders by hand, following a written guide.
 
-![Accuracy of the automatic answers against the share that is automatic](reports/figures/coverage_accuracy.png)
+### First version
+
+On 100 test tenders, the model categorised 79% on its own (95% interval 71% to 86%) and 76% of those answers agreed with the label (67% to 84%, 79 of 100 tenders). That missed the 90% target.
+
+After the freeze, 150 more automatic answers were labelled: 87% agreed (81% to 92%). Together with the test set that is 83% (78% to 88%, 229 tenders).
 
 | Model | Macro-F1 (95% interval) | Accuracy |
 | --- | --- | --- |
@@ -20,13 +37,11 @@ One person labelled the 400 tenders by hand, following a written guide.
 | SetFit (chosen) | 0.68 (0.57 to 0.76) | 67% |
 | Qwen3-4B, no training | 0.58 (0.46 to 0.67) | 62% |
 
-After the freeze, 150 more automatic answers were labelled: 87% agreed (81% to 92%). Together with the test set that is 83% (78% to 88%, 229 tenders).
-
 SetFit scored higher than TF-IDF + logistic regression on the same tenders (+0.21 macro-F1, 95% interval +0.06 to +0.30).
 
 SetFit went from 0.69 with 200 labelled tenders to 0.71 with 299; TF-IDF + logistic regression went from 0.42 with 200 labelled tenders to 0.47 with 299 (macro-F1, mean of three seeds).
 
-[One-page summary](reports/summary.md) | [Cross-validation](reports/cv.md) | [Tenders per category](reports/spend_summary.md)
+[One-page summary](reports/summary.md) | Cross-validation of the [first](reports/cv.md) and [second](reports/second/cv.md) version | [Tenders per category](reports/spend_summary.md)
 <!-- results:end -->
 
 The test cutoff was committed before the first label. The [evaluation rules](docs/evaluation.md) of each version were committed before it was scored, and each version was scored once.

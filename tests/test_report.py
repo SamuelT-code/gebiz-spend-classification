@@ -104,3 +104,11 @@ def test_second_headline_says_if_the_target_was_met(accuracy, low, say):
     s = copy.deepcopy(SECOND)
     s["queue"]["llm"].update(accuracy=accuracy, interval=[low, 0.99])
     assert say in report.second_headline(s, CHOICE)
+
+
+def test_a_near_miss_is_not_rounded_up_to_the_target():
+    s = copy.deepcopy(SECOND)
+    s["queue"]["llm"].update(accuracy=0.8991, interval=[0.85, 0.944])
+    text = report.second_headline(s, CHOICE)
+    assert "about 89.9% of those answers" in text and "just short of the 90% target" in text
+    assert "89.9% (85% to 94%)" in report.second_table({"learning_curve": CURVE}, s, CHOICE)
