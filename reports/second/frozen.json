@@ -1,23 +1,32 @@
 {
   "first": "setfit_mpnet_10",
-  "main": "student",
-  "threshold": {
-    "threshold": 0.54,
-    "reached": true,
-    "coverage": 0.33181818181818185,
-    "n_auto": 73,
-    "accuracy": 0.9315068493150684
+  "small": "student_10",
+  "main": "llm",
+  "thresholds": {
+    "student_10": {
+      "threshold": 0.83,
+      "reached": true,
+      "coverage": 0.2545454545454545,
+      "n_auto": 56,
+      "accuracy": 0.9464285714285714
+    },
+    "llm": {
+      "threshold": 0.99,
+      "reached": true,
+      "coverage": 0.9227272727272727,
+      "n_auto": 203,
+      "accuracy": 0.9211822660098522
+    }
   },
-  "model_sha256": "77f144360d8a59ac6ab7c3df8b53146a23e12d9ad101c9a013feca4f4db94549",
+  "model_sha256": "cd92d98c16e6e50cb148b47d435d67286e19c3acf438f43b529fb8dfb865c794",
   "sha256": {
     "reports/preds/setfit_mpnet_10.csv": "fd462ee495c2539a01e9857d3b258b00cfefa7ae44d17c67f9fa66cf51ab6576",
-    "reports/second/student_2022.csv": "8b3f6e934be9727cc8f0f6d05a0cbec3fdb915ad1680fe3315a48f283267fded",
-    "reports/second/student_2023.csv": "d58fad298713638a0efbc4d9e8ceb42134b38f5a121ce53e69d5b98744b1c413",
-    "reports/second/student_2024.csv": "06f83a4aef0f0ac64cb4f144797b5a8a3a668fcaa57da7b6deaa69e226a705f2",
-    "reports/second/student_final.csv": "eaf451be38a135b16cdb316599e9225fbca1bc0bc7cda592ac84e831562f3c6d",
-    "reports/second/llm_2022.csv": "2012857c399ef0b92d253cdf1b215522acb899b05f169a93ce909e177798aa06",
-    "reports/second/llm_2023.csv": "be7a0b41a19e9405d8c061a5656e92f13d68b90529b1642cb973596172e236dd",
-    "reports/second/llm_2024.csv": "3d1ab339f574d7c657570e648ad2227ba62fe7b0ccda1f88e790f822cb490ff5",
-    "reports/second/llm_final.csv": "24da083570947fc6f5e27fb11792b1b00068a423cbc4ae28526d9eca324dc8b0"
+    "reports/second/student_10.csv": "c3a4b45ed6a3da64e49d58bc79c3f6bea7625ebbd113daf6fb3ccdc804dee3dd",
+    "reports/second/answers_2022.csv": "51728c06abede07400ac238c1321bcbf879d5fd634dc8632e4d7bf1c41ca6705",
+    "reports/second/answers_2023.csv": "c1a7d549121f78a5ab2f88cf3f61004135e2f225ea8afeb756338cb488d4ef71",
+    "reports/second/answers_2024.csv": "c12ffe7a360b563b03566d4cac7d9f692ca08967ed1349317f33711752ab6b3e",
+    "reports/second/answers_final.csv": "9322010aa253de79c5ea194f873d5bef767c0b5d49fa8301aac40f5814ccdc7b",
+    "reports/second/answers_rest1.csv": "6c8fda02eb0ef657b5fef89e54d38c638fcaca627f6378a784dcd916b5c12694",
+    "reports/second/answers_rest2.csv": "87ea56f0497985f1a528f5c9a3bcd8628214e86d311e7ac63dea10bc6544b09b"
   }
 }
