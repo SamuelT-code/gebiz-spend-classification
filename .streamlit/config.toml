@@ -4,15 +4,26 @@ maxUploadSize = 5
 fileWatcherType = "none"
 
 [client]
-toolbarMode = "viewer"
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false
 
 [theme]
 base = "light"
-primaryColor = "#1f4bff"
-backgroundColor = "#f7f7fa"
-secondaryBackgroundColor = "#eceef6"
-textColor = "#16130f"
-headingFontSizes = ["28px", "22px", "18px", "16px", "14px", "14px"]
+primaryColor = "#2348c4"
+backgroundColor = "#f7f1e2"
+secondaryBackgroundColor = "#fffdf6"
+textColor = "#17224f"
+borderColor = "#878375"
+blueBackgroundColor = "#e6e9f2"
+blueTextColor = "#17224f"
+dataframeBorderColor = "#e2dac5"
+dataframeHeaderTextColor = "#17224f"
+dataframeHeaderBackgroundColor = "#efe6d0"
+baseRadius = "0.375rem"
+font = "Figtree:https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
+headingFont = "Newsreader:https://fonts.googleapis.com/css2?family=Newsreader:wght@500;600&display=swap"
+headingFontSizes = ["38px", "24px", "18px", "16px", "14px", "14px"]
+headingFontWeights = [500, 600, 600, 600, 600, 600]
+paddingTop = "1.25rem"

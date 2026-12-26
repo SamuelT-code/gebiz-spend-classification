@@ -1,0 +1,64 @@
+.river, .city, .bars { --ink: #17286b; --water: #2f55cf; --paper: #fffdf6; --leaf: #dfe6f7; --person: #f0862e; position: relative; color: var(--st-text-color); font-family: var(--st-font); font-size: 0.875rem; line-height: 1.25; }
+svg { display: block; width: 100%; height: auto; }
+b { display: block; font: 600 1.75rem/1.1 var(--st-heading-font); font-variant-numeric: lining-nums tabular-nums; }
+
+.ring, .top { fill: var(--st-background-color); stroke: #aab6d8; stroke-width: 0.9; }
+.top { fill: #efe6d0; }
+.bank path { fill: #c9d5f2; }
+.water path { fill: var(--water); }
+.flow path { fill: none; stroke: #9fb6f2; stroke-width: 1.1; stroke-linecap: round; }
+.leaf { fill: var(--leaf); stroke: var(--ink); stroke-width: 0.9; }
+.dark, .hull { fill: var(--ink); }
+.stem { stroke: var(--ink); }
+.sail { fill: var(--paper); }
+.done .sail { fill: var(--person); }
+.reach { fill: transparent; }
+.wet { opacity: 0; }
+.tags div { position: absolute; }
+.tags b { font-size: 1.75rem; }
+
+.sky { fill: none; stroke: #a9b8de; }
+.hill { fill: #d7dff1; }
+.wall { fill: var(--paper); stroke: var(--ink); stroke-width: 1.6; }
+.solid, .roof, .pane { fill: var(--ink); }
+.lit { fill: var(--paper); }
+.shade { fill: none; stroke: var(--ink); stroke-width: 0.9; }
+.wire { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.sea, .far { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.far { stroke: #7d92cf; stroke-width: 1; }
+.city ul { position: relative; height: 5.25rem; margin: 6px 0 0; padding: 0; list-style: none; }
+.city li { position: absolute; width: 8.25rem; transform: translateX(-50%); text-align: center; font-size: 0.8125rem; text-wrap: balance; }
+.city b { font-size: 1.25rem; margin-bottom: 2px; }
+
+.bars ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.bars li { display: grid; grid-template-columns: var(--names, 44%) 1fr 4.75rem; gap: 12px; align-items: center; }
+
+.bars i { position: relative; height: 18px; }
+.bars u, .bars s { position: absolute; inset: 0 auto 0 0; box-sizing: border-box; }
+.bars u { background: var(--ink); }
+.bars s { border: 1.5px solid var(--ink); }
+.bars b { font: 600 0.875rem/1.2 var(--st-font); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .boats g { transition: transform 900ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+  .bank path, .water path { transition: d 900ms cubic-bezier(0.3, 0.7, 0.2, 1); }
+  .trees g { transition: opacity 400ms; }
+  .sail { transition: fill 300ms; }
+}
+
+/* without room for the numbers in the picture they move below it */
+@media (max-width: 960px) {
+  .tags { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; }
+  .tags div { position: static; flex: 1 1 0; }
+  .tags b { font-size: 1.5rem; }
+}
+
+/* on a phone the river is cropped around the fork */
+@media (max-width: 720px) {
+  .river { overflow: hidden; }
+  .river svg { width: 170%; margin-left: -54%; }
+  .bars li { grid-template-columns: 1fr 4.75rem; gap: 2px 12px; }
+  .bars span { grid-column: 1 / -1; }
+  .city ul { height: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; padding-top: 8px; }
+  .city li { position: static; width: auto; transform: none; text-align: left; }
+}

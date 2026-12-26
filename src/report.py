@@ -9,9 +9,9 @@ from choose import confidence
 from dataset import CATEGORIES, load, read_labels
 from second_version import newer_tenders, versions
 from teacher import OLDER
+from view import TARGET, right
 
 START, END = "<!-- results:start -->", "<!-- results:end -->"
-TARGET = 0.9
 NAMES = {"majority": "Always the largest category", "keyword": "GeBIZ keyword rules", "tfidf": "TF-IDF + logistic regression",
          "emb": "Sentence embeddings + logistic regression", "setfit": "SetFit", "llm": "Qwen3-4B, no training"}
 
@@ -22,11 +22,6 @@ def name(model):
 
 def pct(v):
     return f"{v:.0%}"
-
-
-def right(v):
-    # 89.9% must not round up to the target
-    return f"{v:.1%}" if v < TARGET <= round(v, 2) else pct(v)
 
 
 def span(low_high):
@@ -136,11 +131,15 @@ def second_check(results, s, choice):
             f"{s['audit_right'][choice['first']]} times.")
 
 
-def misses(newer, p, limit, headings):
+def mixups(newer, p, limit):
     m = newer.merge(p[p.fold.isin(["test", "later"])], on="tender_no")
-    wrong = m[(confidence(m) >= limit) & (m.pred != m.label)]
-    top = [f"{headings[a]} taken for {headings[b]} ({n})" for (a, b), n in wrong.value_counts(["label", "pred"]).head(2).items()]
-    return f"Of the LLM's automatic answers on these tenders, {len(wrong)} were wrong. The most common mix-ups were {listed(top)}."
+    return m[(confidence(m) >= limit) & (m.pred != m.label)].value_counts(["label", "pred"]).rename("n").reset_index()
+
+
+def misses(newer, p, limit, headings):
+    wrong = mixups(newer, p, limit)
+    top = [f"{headings[a]} taken for {headings[b]} ({n})" for a, b, n in wrong.head(2).itertuples(index=False)]
+    return f"Of the LLM's automatic answers on these tenders, {wrong.n.sum()} were wrong. The most common mix-ups were {listed(top)}."
 
 
 def blocks(results, frozen, second=None, choice=None, why="", wrong=""):
@@ -174,7 +173,8 @@ if __name__ == "__main__":
     figures.versions(second, choice, "reports/figures/versions.png")
     d, headings = load(), pd.read_csv(CATEGORIES).set_index("category").gebiz_heading
     preds, newer = versions(d, choice["first"]), newer_tenders(d, read_labels("data/labels/audit.csv"), frozen["merged_into_misc"])
-    readme, summary = blocks(results, frozen, second, choice, why=surer(d, preds[choice["first"]]),
-                             wrong=misses(newer, preds[choice["main"]], choice["thresholds"][choice["main"]]["threshold"], headings))
+    llm = newer, preds[choice["main"]], choice["thresholds"][choice["main"]]["threshold"]
+    mixups(*llm).to_csv("app_data/mixups.csv", index=False)
+    readme, summary = blocks(results, frozen, second, choice, why=surer(d, preds[choice["first"]]), wrong=misses(*llm, headings))
     Path("README.md").write_text(fill(Path("README.md").read_text(), readme))
     Path("reports/summary.md").write_text(summary + "\n")

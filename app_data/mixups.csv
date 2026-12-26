@@ -1,0 +1,12 @@
+label,pred,n
+construction,facilities,4
+admin_training,services,3
+misc,construction,2
+misc,services,2
+it_telecom,services,2
+services,medical_lab,1
+facilities,transport,1
+medical_lab,misc,1
+it_telecom,facilities,1
+unclear,misc,1
+services,construction,1

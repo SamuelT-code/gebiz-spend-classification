@@ -52,9 +52,13 @@ SetFit went from 0.69 with 200 labelled tenders to 0.71 with 299; TF-IDF + logis
 
 ## The app
 
-![The app: a CSV of tenders split into automatic answers and tenders to check](docs/app.png)
+![The app: a river of 40 tenders splits into 16 sorted automatically and 24 for a person](docs/app.png)
 
-Upload a CSV and the app sorts what it is sure about. The rest goes on a list for a person, least certain first. A slider sets how sure the model has to be and shows what that does to the share of right answers. The second page counts tenders per category, agency and year.
+The app opens with 40 example tenders, drawn as boats on a river that splits in two. One arm is what the model sorts on its own, the other is what a person has to check. A slider sets how sure the model has to be. Move it and the boats change arms, and the text below shows what that does to the share of right answers.
+
+The list for a person starts with the least certain tender and gives the model's first and second guess. Tick a row that is right or pick another category, then download everything as a CSV. The other two pages show what each agency tenders for, by number and by value, and how often the models are right.
+
+The example works in a fresh clone. Sorting a CSV of your own needs the small model, which is too large for this repo, and the packages in `requirements-models.txt`.
 
 ## How it works
 
@@ -110,7 +114,8 @@ To redo the project from the start:
 | Second version: choose, freeze and commit, then score once | `make choose-second`, `make score-second` |
 | Categorise all 12,052 tenders | `make classify summary` |
 | Write the results into this file | `make report` |
-| Start the app (needs `models/` and the packages in `requirements-models.txt`) | `make app` |
+| Save the small model's answers for the example tenders | `python src/example.py answers` |
+| Start the app | `make app` |
 
 `make data` checks the CSV in the repo against its sha256 and works offline. `make data-latest` asks data.gov.sg for a newer version and never overwrites the pinned file.
 
