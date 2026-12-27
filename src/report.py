@@ -145,7 +145,8 @@ def misses(newer, p, limit, headings):
 def blocks(results, frozen, second=None, choice=None, why="", wrong=""):
     audited = extra("reports/audit.json", audit)
     new = [second_headline(second, choice), second_table(results, second, choice), "The LLM needs a GPU. The small model learned from its answers and runs on "
-           "a normal computer, so that is the one in the app.", second_check(results, second, choice), wrong] if second else [""]
+           "a normal computer, so that is the one in the app. Macro-F1 averages the scores of the categories, so a rare one counts as much as a common one. "
+           "The ranges in brackets are 95% intervals.", second_check(results, second, choice), wrong] if second else [""]
     readme = [new[0], second and "![Share of the automatic answers that is right, against the share of tenders sorted automatically](reports/figures/versions.png)",
               *new[1:], labels(), second and "### First version", headline(results, frozen), audited, why, table(results, frozen), gain(results, frozen), curve(results),
               "[One-page summary](reports/summary.md) | Cross-validation of the [first](reports/cv.md)" + (" and [second](reports/second/cv.md)" if second else "")

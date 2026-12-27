@@ -19,7 +19,7 @@ A model reads a tender description and picks one of the GeBIZ categories. When i
 | Right, if it sorted everything | 74% (68% to 79%) | 83% (77% to 88%) | 85% (79% to 89%) |
 | Macro-F1 on the test tenders | 0.68 (0.57 to 0.76) | 0.80 (0.71 to 0.88) | 0.81 (0.71 to 0.89) |
 
-The LLM needs a GPU. The small model learned from its answers and runs on a normal computer, so that is the one in the app.
+The LLM needs a GPU. The small model learned from its answers and runs on a normal computer, so that is the one in the app. Macro-F1 averages the scores of the categories, so a rare one counts as much as a common one. The ranges in brackets are 95% intervals.
 
 These numbers come from 250 labelled tenders. The 100 test tenders are among them, used here for the second time. The other 150 had been sorted automatically by the first version, which makes them easier than average, so each tender is weighted by how many it stands for. The labelling guide was finished with the test tenders at hand, and that may flatter the LLM. On the 150, drawn after that, the LLM was right 135 times, the small model 133 times and the first version 131 times.
 
