@@ -26,6 +26,8 @@ COLUMNS = ["tender_no", "tender_description", "agency", "award_date",
 CSV, SOURCE = Path("data/raw/gebiz.csv"), Path("data/SOURCE.json")
 # without an API key the limit is 2 requests per 10 seconds
 POLL_SECONDS, MAX_POLLS = 6, 10
+# office numbers, and an address that was cut off before its domain
+CONTACT = re.compile(rb"(?i)(?<=tel: )\d{8}|(?<=contact: )\d{8}|[a-z]+_\w+@\w+")
 
 
 def http_get(url):
@@ -55,8 +57,8 @@ def sha256(data):
 
 
 def save(data, csv, source, now):
-    # some descriptions give a staff address, which has no place in a public copy
-    data = re.sub(EMAIL.pattern.encode(), b"***", data)
+    # some descriptions say how to reach a member of staff, which has no place in a public copy
+    data = CONTACT.sub(b"***", re.sub(EMAIL.pattern.encode(), b"***", data))
     df = pd.read_csv(io.BytesIO(data), dtype=str)
     if list(df.columns) != COLUMNS:
         raise SystemExit(f"Unexpected columns: {list(df.columns)}")

@@ -88,3 +88,10 @@ def test_email_addresses_never_reach_the_repo(tmp_path):
     assert b"Ask ***, or see Heartbeat@Bedok" in csv.read_bytes()
     dl.check(csv, src)
     dl.save(raw, csv, src, now="y")  # the same download again is not a new version
+
+
+def test_phone_numbers_and_cut_off_addresses_never_reach_the_repo(tmp_path):
+    csv, src = paths(tmp_path)
+    raw = CSV.replace(b"two\nlines", b"Jane tel: 61234567 or Tel: 61234568, contact: 61234569, jane_tan@example, tender 61234560")
+    dl.save(raw, csv, src, now="x")
+    assert b"Jane tel: *** or Tel: ***, contact: ***, ***, tender 61234560" in csv.read_bytes()
