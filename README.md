@@ -2,6 +2,8 @@
 
 GeBIZ is where Singapore's public agencies post their tenders. How many of those can a model sort into spending categories on its own, and how many still need a person? This project tests that for an analyst who wants at least 90% of the automatic answers to be right. The public data has no category per tender, so 400 tenders were labelled for this project, following a [written guide](docs/labelling_guide.md).
 
+**[Open the app](https://gebiz-spend-classification.streamlit.app/)**. It goes to sleep after 12 hours without visitors, so you may have to click once to wake it up.
+
 ## Results
 
 <!-- results:start -->
